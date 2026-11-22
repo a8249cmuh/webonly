@@ -8,7 +8,7 @@
   :root {
     --bg: #f4f5f7; --panel: #ffffff; --text: #1d2330; --muted: #6b7280;
     --border: #e2e5ea; --accent: #2563eb; --hover: #eef2ff; --active: #dbe6ff;
-    --tok-xy: #0369a1; --tok-wh: #7c3aed; --code-bg: #f8fafc;
+    --tok-xy: #0369a1; --tok-wh: #7c3aed; --code-bg: #f8fafc; --edit: #f59e0b;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #15171c; --panel: #1e2128; --text: #e6e8ec; --muted: #9aa1ad;
@@ -30,8 +30,10 @@
     background: var(--accent); color: #fff; font-weight: 600; }
   .pick label.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
   .pick input { display: none; }
-  .pick span { color: var(--muted); font-size: 12px; max-width: 180px; overflow: hidden;
+  .pick span { color: var(--muted); font-size: 12px; max-width: 200px; overflow: hidden;
     text-overflow: ellipsis; white-space: nowrap; }
+  /* 編輯中鎖定目錄選擇，避免未儲存的修改被覆蓋 */
+  body.editing .pick { opacity: .45; pointer-events: none; }
   .opts { display: inline-flex; gap: 12px; align-items: center; margin-left: auto; color: var(--muted); }
   .opts input[type=range] { width: 90px; vertical-align: middle; }
   main { display: grid; grid-template-columns: 260px 1fr 300px; min-height: 0; }
@@ -51,13 +53,25 @@
   ul#list li .cnt { color: var(--muted); flex: none; }
   ul#list li.nolabel .cnt { color: #d97706; }
   #stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-  .toolbar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
   .toolbar button { padding: 4px 12px; border-radius: 6px; border: 1px solid var(--border);
     background: var(--panel); color: var(--text); cursor: pointer; }
-  .toolbar .title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .toolbar button:disabled { opacity: .4; cursor: not-allowed; }
+  .toolbar button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .toolbar button.editing { background: var(--edit); border-color: var(--edit); color: #fff; font-weight: 600; }
+  .toolbar .title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 120px; }
   .toolbar .meta { color: var(--muted); font-size: 12px; }
+  /* ---- 編輯工具列 ---- */
+  .editbar { display: none; width: 100%; align-items: center; gap: 8px; padding-top: 6px;
+    border-top: 1px dashed var(--border); font-size: 12.5px; }
+  body.editing .editbar { display: flex; flex-wrap: wrap; }
+  .editbar .state { font-weight: 600; color: var(--muted); }
+  .editbar .state.dirty { color: var(--edit); }
+  .editbar .savemode { color: var(--muted); font-size: 12px; margin-left: auto; }
   .canvas { flex: 1; min-height: 160px; display: flex; align-items: center; justify-content: center; padding: 12px; }
   .canvas svg { max-width: 100%; max-height: 100%; width: auto; height: auto; background: #000; }
+  body.editing .canvas { box-shadow: inset 0 0 0 3px var(--edit); }
+  body.editing .canvas svg { touch-action: none; }
   .empty { color: var(--muted); text-align: center; max-width: 420px; }
 
   /* ---- label preview ---- */
@@ -72,14 +86,16 @@
   .lp-body { overflow: auto; font-family: Consolas, "Courier New", monospace; font-size: 13px; background: var(--code-bg); }
   .ln { display: grid; grid-template-columns: 38px minmax(260px, auto) 1fr; gap: 12px; align-items: baseline;
     padding: 4px 12px 4px 0; cursor: pointer; border-left: 3px solid transparent; }
-  .ln:hover { background: var(--hover); }
+  .ln:hover, .ln.hover { background: var(--hover); }
   .ln.sel { background: var(--active); border-left-color: var(--accent); }
+  .ln.edited .no { color: var(--edit); font-weight: 700; }
   .ln.bad { cursor: default; color: #dc2626; }
   .ln.hidden-cls { opacity: .4; }
   .ln .no { color: var(--muted); text-align: right; user-select: none; }
   .ln .raw { white-space: pre; }
   .ln .ex { font-family: system-ui, "Microsoft JhengHei", sans-serif; font-size: 12px; color: var(--muted);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ln .ex .mod { color: var(--edit); font-weight: 600; }
   .tok { padding: 0 3px; border-radius: 3px; }
   .tok + .tok { margin-left: 6px; }
   .t-c { color: #fff; font-weight: 700; }
@@ -103,6 +119,13 @@
   .calc .f { font-family: Consolas, monospace; }
   .calc .res { font-weight: 700; }
   .hint { color: var(--muted); font-size: 12px; }
+  .hint + .hint { margin-top: 6px; }
+
+  /* ---- 提示訊息 ---- */
+  #toast { position: fixed; left: 50%; bottom: 48px; transform: translateX(-50%); z-index: 10;
+    background: #1d2330; color: #fff; padding: 8px 16px; border-radius: 8px; font-size: 13px;
+    box-shadow: 0 6px 20px rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  #toast.show { opacity: 1; }
 
   svg .box { fill-opacity: .12; stroke-width: var(--sw, 2); vector-effect: non-scaling-stroke; }
   svg g.obj { cursor: pointer; }
@@ -111,6 +134,11 @@
   svg .guide { display: none; }
   svg g.obj.hl .guide { display: inline; }
   svg text { font-family: system-ui, sans-serif; font-weight: 600; }
+  /* 編輯模式：框可拖曳、控制點可縮放 */
+  body.editing svg g.obj { cursor: move; }
+  body.editing svg g.obj .guide, body.editing svg g.obj text { pointer-events: none; }
+  svg .handle { fill: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  svg .handle:hover { fill: #ffe9a8; }
   @media (max-width: 1000px) {
     main { grid-template-columns: 1fr; grid-template-rows: 180px minmax(480px, 1fr) auto; }
     aside { border-right: 0; border-bottom: 1px solid var(--border); }
@@ -127,7 +155,7 @@
   <h1>YOLO 標記檢視器</h1>
   <div class="pick"><label for="imgDir">選擇圖檔目錄</label>
     <input id="imgDir" type="file" webkitdirectory directory multiple><span id="imgInfo">未選擇</span></div>
-  <div class="pick"><label for="lblDir">選擇標記目錄</label>
+  <div class="pick"><label for="lblDir" id="lblDirLabel">選擇標記目錄</label>
     <input id="lblDir" type="file" webkitdirectory directory multiple><span id="lblInfo">未選擇</span></div>
   <div class="pick"><label for="clsFile" class="secondary">類別名稱 (選填)</label>
     <input id="clsFile" type="file" accept=".yaml,.yml,.txt,.names"><span id="clsInfo">data.yaml / classes.txt</span></div>
@@ -150,6 +178,15 @@
       <button id="next" title="下一張 (→)">▶</button>
       <div class="title" id="title">—</div>
       <div class="meta" id="meta"></div>
+      <button id="editBtn" title="進入／結束修改模式 (E)" disabled>✎ 修改</button>
+      <!-- 編輯工具列：只在修改模式顯示 -->
+      <div class="editbar" id="editBar">
+        <span class="state" id="editState">修改模式：點選框後拖曳移動，拖曳白色控制點調整大小</span>
+        <button id="undoBtn" title="復原上一步 (Ctrl+Z)" disabled>↶ 復原</button>
+        <button id="revertBtn" title="放棄所有未儲存的修改" disabled>⟲ 還原</button>
+        <button id="saveBtn" class="primary" title="儲存標記檔 (Ctrl+S)" disabled>💾 儲存</button>
+        <span class="savemode" id="saveMode"></span>
+      </div>
     </div>
     <div class="canvas" id="canvas">
       <div class="empty">請先選擇「圖檔目錄」與「標記目錄」。<br>系統會依照檔名（不含副檔名）配對圖片與 YOLO .txt 標記檔。<br>若目錄中含 data.yaml / classes.txt，會自動讀取類別名稱。</div>
@@ -170,23 +207,54 @@
     <h3>換算說明</h3>
     <div class="calc" id="calc"><div class="hint">點選下方標記檔的某一行，或點圖上的框，這裡會一步步列出從比例換算成像素座標的過程。</div></div>
     <div class="hint">快捷鍵：← / → 切換圖片，↑ / ↓ 切換標記行，Esc 取消選取，T 切換文字顯示。</div>
+    <div class="hint">修改模式：E 進入／結束，Shift + 方向鍵 微調 1 px（加 Alt 為 10 px），Ctrl+Z 復原，Ctrl+S 儲存。</div>
   </aside>
 </main>
-<footer>版本 2026.11.21.A ｜ 作者：Onion.Jung</footer>
+<footer>版本 2026.11.22.A ｜ 作者：Onion.Jung</footer>
+<div id="toast"></div>
 
 <script>
+// ================= 常數與全域狀態 =================
 const IMG_EXT = /\.(jpe?g|png|bmp|gif|webp|tiff?)$/i;
 const PALETTE = ['#ff3b30','#34c759','#007aff','#ff9500','#af52de','#00c7be','#ffcc00','#ff2d55',
                  '#5856d6','#a2845e','#30b0c7','#8e8e93','#64d2ff','#bf5af2','#ffd60a','#32d74b'];
-const state = { images: new Map(), labels: new Map(), names: [], items: [], view: [], idx: -1,
-                hidden: new Set(), url: null, cache: new Map(), raw: new Map(), sel: -1, W: 0, H: 0 };
+const state = {
+  images: new Map(),   // 檔名主幹 → 圖片 File
+  labels: new Map(),   // 檔名主幹 → 標記 File
+  names: [], items: [], view: [], idx: -1,
+  hidden: new Set(), url: null,
+  cache: new Map(),    // 檔名主幹 → 解析後的框陣列（null 表示沒有標記檔）
+  raw: new Map(),      // 檔名主幹 → 標記檔原始文字
+  sel: -1, W: 0, H: 0,
+  // ---- 修改模式相關 ----
+  edit: false,         // 是否在修改模式
+  dirty: false,        // 目前圖片是否有未儲存的修改
+  backup: null,        // 進入修改模式（或上次儲存）時的框快照，用於「還原」
+  undo: [],            // 復原堆疊（每一步存整份框陣列的快照）
+  drag: null,          // 拖曳中的狀態
+  draw: null,          // 繪圖參數（字級、線寬…），供單一框重繪使用
+  lblHandles: new Map(), // 檔名主幹 → FileSystemFileHandle（可直接寫回原檔）
+  suppressClick: false,
+};
 const $ = id => document.getElementById(id);
 const stem = name => name.replace(/\.[^.]+$/, '');
 const color = c => PALETTE[c % PALETTE.length];
 const clsName = c => state.names[c] ?? `class ${c}`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const r1 = v => (Math.round(v * 10) / 10).toString();
+const n6 = v => String(+(+v).toFixed(6));               // 顯示用：最多 6 位小數
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const cloneBoxes = boxes => boxes.map(b => ({ ...b, poly: b.poly ? [...b.poly] : undefined, tok: [...b.tok] }));
+const geomKey = boxes => JSON.stringify(boxes.map(b => [b.x, b.y, b.w, b.h, b.poly || 0]));
 
+// 顯示短暫提示訊息
+let toastTimer;
+function toast(msg, ms = 2600) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+// ================= 解析 =================
 function parseNames(text) {
   // data.yaml: names: ['a','b']  |  names:\n  - a  |  names:\n  0: a
   const inline = text.match(/^\s*names\s*:\s*\[(.*)\]/m);
@@ -203,7 +271,7 @@ function parseNames(text) {
   return text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
 }
 
-// Returns one box per valid line; each box remembers its line number and raw tokens.
+// 每一行有效資料回傳一個框；框會記住所在行號與原始字串
 function parseLabels(text) {
   const out = [];
   text.split(/\r?\n/).forEach((l, line) => {
@@ -211,7 +279,7 @@ function parseLabels(text) {
     const p = tok.map(Number);
     if (!l.trim() || p.length < 5 || p.some(isNaN)) return;
     const [c, ...rest] = p;
-    if (rest.length > 4) { // polygon (segmentation) → bounding box
+    if (rest.length > 4) { // 多邊形（分割標記）→ 轉成外接框
       const xs = rest.filter((_, i) => i % 2 === 0), ys = rest.filter((_, i) => i % 2 === 1);
       const x1 = Math.min(...xs), x2 = Math.max(...xs), y1 = Math.min(...ys), y2 = Math.max(...ys);
       out.push({ c, x: (x1 + x2) / 2, y: (y1 + y2) / 2, w: x2 - x1, h: y2 - y1, poly: rest, line, tok });
@@ -220,6 +288,13 @@ function parseLabels(text) {
   return out;
 }
 
+// 將框轉回 YOLO 一行文字的各欄位（座標固定 6 位小數，類別保留原字串）
+function boxTokens(b) {
+  const f = v => clamp(v, 0, 1).toFixed(6);
+  return b.poly ? [b.tok[0], ...b.poly.map(f)] : [b.tok[0], f(b.x), f(b.y), f(b.w), f(b.h)];
+}
+
+// ================= 載入檔案 =================
 async function loadNamesFrom(files) {
   const f = files.find(f => /^data\.ya?ml$/i.test(f.name)) || files.find(f => /^(classes|obj)\.(txt|names)$/i.test(f.name));
   if (f && !state.namesLocked) { state.names = parseNames(await f.text()); $('clsInfo').textContent = `${f.name}（${state.names.length} 類）`; }
@@ -231,18 +306,47 @@ $('imgDir').addEventListener('change', async e => {
   $('imgInfo').textContent = `${state.images.size} 張圖片`;
   await loadNamesFrom(files); rebuild();
 });
-$('lblDir').addEventListener('change', async e => {
-  const files = [...e.target.files];
-  state.labels = new Map(files.filter(f => /\.txt$/i.test(f.name) && !/^classes\.txt$/i.test(f.name)).map(f => [stem(f.name), f]));
+
+// 設定標記檔清單；handles 為 File → FileSystemFileHandle 的對照（可寫入模式才有）
+async function setLabelFiles(files, handles = null, how = '') {
+  const txt = files.filter(f => /\.txt$/i.test(f.name) && !/^classes\.txt$/i.test(f.name));
+  state.labels = new Map(txt.map(f => [stem(f.name), f]));
+  state.lblHandles = new Map(handles ? txt.map(f => [stem(f.name), handles.get(f)]) : []);
   state.cache.clear(); state.raw.clear();
-  $('lblInfo').textContent = `${state.labels.size} 個標記檔`;
+  $('lblInfo').textContent = `${state.labels.size} 個標記檔${how}`;
   await loadNamesFrom(files); rebuild();
+}
+$('lblDir').addEventListener('change', e => setLabelFiles([...e.target.files], null, '（唯讀，儲存時下載）'));
+
+// 支援 File System Access API（Chrome / Edge）時，改用可寫入模式開啟標記目錄，存檔可直接覆寫原檔
+let fsaFailed = false;
+$('lblDirLabel').addEventListener('click', async e => {
+  if (!window.showDirectoryPicker || fsaFailed) return; // 不支援 → 走原本的 <input webkitdirectory>
+  e.preventDefault();
+  try {
+    const dir = await window.showDirectoryPicker({ id: 'yolo-labels', mode: 'readwrite' });
+    const files = [], handles = new Map();
+    // 遞迴走訪子目錄，收集所有檔案與其 handle
+    async function walk(d) {
+      for await (const h of d.values()) {
+        if (h.kind === 'file') { const f = await h.getFile(); files.push(f); handles.set(f, h); }
+        else await walk(h);
+      }
+    }
+    await walk(dir);
+    await setLabelFiles(files, handles, '（可直接寫回）');
+  } catch (err) {
+    if (err.name === 'AbortError') return; // 使用者按了取消
+    fsaFailed = true;
+    toast('此環境無法以可寫入模式開啟，請再點一次「選擇標記目錄」（儲存時改為下載檔案）', 4000);
+  }
 });
+
 $('clsFile').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
   state.names = parseNames(await f.text()); state.namesLocked = true;
   $('clsInfo').textContent = `${f.name}（${state.names.length} 類）`;
-  renderLegendAll(); render();
+  renderLegendAll(); render(true);
 });
 
 async function getLabels(key) {
@@ -261,6 +365,7 @@ async function rebuild() {
   applyFilter(); renderLegendAll(); render();
 }
 
+// ================= 左側清單 =================
 function applyFilter() {
   const q = $('filter').value.trim().toLowerCase();
   const cur = state.items[state.idx];
@@ -274,7 +379,7 @@ function applyFilter() {
     if (!boxes) li.classList.add('nolabel');
     if (k === cur) li.classList.add('active');
     li.innerHTML = `<span class="name" title="${esc(k)}">${esc(k)}</span><span class="cnt">${boxes ? boxes.length + ' 框' : '無標記'}</span>`;
-    li.onclick = () => { state.idx = state.items.indexOf(k); render(); };
+    li.onclick = () => goTo(state.items.indexOf(k));
     frag.appendChild(li);
   });
   ul.appendChild(frag);
@@ -300,8 +405,17 @@ function renderLegendAll() {
   });
 }
 
+// ================= 主畫面繪製 =================
 const NS = 'http://www.w3.org/2000/svg';
 const el = (tag, attrs = {}) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+const curBoxes = () => state.cache.get(state.curKey) || [];
+
+// 切換到第 idx 張圖片；若修改尚未儲存會先詢問
+function goTo(idx) {
+  if (idx === state.idx) return;
+  if (!leaveEdit()) return;
+  state.idx = idx; render();
+}
 
 async function render(keepSel = false) {
   const key = state.items[state.idx];
@@ -312,66 +426,120 @@ async function render(keepSel = false) {
   state.curKey = key;
   const file = state.images.get(key);
   const boxes = (await getLabels(key)) || [];
-  if (state.url) URL.revokeObjectURL(state.url);
-  state.url = URL.createObjectURL(file);
-  const img = new Image();
-  img.src = state.url;
-  await img.decode().catch(() => {});
-  const W = img.naturalWidth || 640, H = img.naturalHeight || 640;
+  const img = await loadImage(file);
+  if (key !== state.items[state.idx]) return; // 載入期間已切換到別張圖
+  const W = img?.naturalWidth || 640, H = img?.naturalHeight || 640;
+  if (!img) toast(`圖片無法顯示：${file.name}（瀏覽器不支援此格式或預覽環境限制，例如 .tif）`, 5000);
   state.W = W; state.H = H;
 
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
   svg.style.setProperty('--sw', $('lineW').value);
-  svg.appendChild(el('image', { href: state.url, x: 0, y: 0, width: W, height: H }));
-  svg.addEventListener('click', e => { if (!e.target.closest('g.obj')) select(-1); });
-  const fs = Math.max(12, Math.round(Math.min(W, H) / 40));
-  const sw = Math.max(1, Math.min(W, H) / 300);
-  const showText = $('showText').checked;
-  boxes.forEach((b, i) => {
-    if (state.hidden.has(b.c)) return;
-    const col = color(b.c);
-    const cx = b.x * W, cy = b.y * H, w = b.w * W, h = b.h * H, x = cx - w / 2, y = cy - h / 2;
-    const g = el('g', { class: 'obj', 'data-i': i });
-    // guides (shown only when selected): center cross, dashed lines to the image edges
-    const gd = el('g', { class: 'guide', stroke: '#fff', 'stroke-width': sw, 'stroke-dasharray': `${sw * 4} ${sw * 3}` });
-    gd.appendChild(el('line', { x1: cx, y1: 0, x2: cx, y2: H }));
-    gd.appendChild(el('line', { x1: 0, y1: cy, x2: W, y2: cy }));
-    g.appendChild(gd);
-    if (b.poly) {
-      const pts = []; for (let k = 0; k < b.poly.length; k += 2) pts.push(`${b.poly[k] * W},${b.poly[k + 1] * H}`);
-      g.appendChild(el('polygon', { points: pts.join(' '), class: 'box', fill: col, stroke: col }));
-    } else {
-      g.appendChild(el('rect', { x, y, width: w, height: h, class: 'box', fill: col, stroke: col }));
-    }
-    const ctr = el('g', { class: 'guide' });
-    ctr.appendChild(el('circle', { cx, cy, r: sw * 4, fill: col, stroke: '#fff', 'stroke-width': sw * 1.5 }));
-    const ct = el('text', { x: cx + sw * 6, y: cy - sw * 6, 'font-size': fs * 0.9, fill: '#fff', stroke: '#000', 'stroke-width': sw * 0.8, 'paint-order': 'stroke' });
-    ct.textContent = `(${r1(cx)}, ${r1(cy)})`;
-    ctr.appendChild(ct);
-    g.appendChild(ctr);
-    const t = el('title'); t.textContent = `第 ${b.line + 1} 行：${clsName(b.c)}`;
-    g.appendChild(t);
-    if (showText) {
-      const label = clsName(b.c);
-      const tw = label.length * fs * 0.62 + 8, th = fs + 6;
-      const ty = y - th < 0 ? y : y - th;
-      g.appendChild(el('rect', { x, y: ty, width: tw, height: th, fill: col }));
-      const tx = el('text', { x: x + 4, y: ty + th - 5, 'font-size': fs, fill: '#fff' });
-      tx.textContent = label; g.appendChild(tx);
-    }
-    g.addEventListener('click', e => { e.stopPropagation(); select(state.sel === i ? -1 : i); });
-    g.addEventListener('mouseenter', () => hoverLine(i, true));
-    g.addEventListener('mouseleave', () => hoverLine(i, false));
-    svg.appendChild(g);
+  if (state.url) svg.appendChild(el('image', { href: state.url, x: 0, y: 0, width: W, height: H }));
+  svg.addEventListener('click', e => {
+    if (state.suppressClick) { state.suppressClick = false; return; } // 剛拖曳完，不要誤觸取消選取
+    if (!e.target.closest('g.obj')) select(-1);
   });
+  // 繪圖參數存起來，拖曳時重繪單一框會用到
+  state.draw = {
+    fs: Math.max(12, Math.round(Math.min(W, H) / 40)),
+    sw: Math.max(1, Math.min(W, H) / 300),
+    showText: $('showText').checked,
+  };
+  boxes.forEach((b, i) => { const g = buildBox(b, i); if (g) svg.appendChild(g); });
   const cv = $('canvas'); cv.innerHTML = ''; cv.appendChild(svg);
 
   $('title').textContent = file.name;
   $('meta').textContent = `${state.idx + 1} / ${state.items.length} · ${W}×${H} · ${boxes.length} 框${state.labels.has(key) ? '' : '（無標記檔）'}`;
   renderLabelPreview(key, boxes);
   select(state.sel);
+  updateEditUI();
 }
 
+// 產生單一物件的 SVG 群組（框、輔助線、中心點、類別文字；修改模式下再加上控制點）
+function buildBox(b, i) {
+  if (state.hidden.has(b.c)) return null;
+  const { W, H } = state, { fs, sw, showText } = state.draw;
+  const col = color(b.c);
+  const cx = b.x * W, cy = b.y * H, w = b.w * W, h = b.h * H, x = cx - w / 2, y = cy - h / 2;
+  const g = el('g', { class: 'obj' + (i === state.sel ? ' hl' : ''), 'data-i': i });
+  // 輔助線（僅選取時顯示）：通過中心點的十字虛線
+  const gd = el('g', { class: 'guide', stroke: '#fff', 'stroke-width': sw, 'stroke-dasharray': `${sw * 4} ${sw * 3}` });
+  gd.appendChild(el('line', { x1: cx, y1: 0, x2: cx, y2: H }));
+  gd.appendChild(el('line', { x1: 0, y1: cy, x2: W, y2: cy }));
+  g.appendChild(gd);
+  if (b.poly) {
+    const pts = []; for (let k = 0; k < b.poly.length; k += 2) pts.push(`${b.poly[k] * W},${b.poly[k + 1] * H}`);
+    g.appendChild(el('polygon', { points: pts.join(' '), class: 'box', fill: col, stroke: col }));
+  } else {
+    g.appendChild(el('rect', { x, y, width: w, height: h, class: 'box', fill: col, stroke: col }));
+  }
+  const ctr = el('g', { class: 'guide' });
+  ctr.appendChild(el('circle', { cx, cy, r: sw * 4, fill: col, stroke: '#fff', 'stroke-width': sw * 1.5 }));
+  const ct = el('text', { x: cx + sw * 6, y: cy - sw * 6, 'font-size': fs * 0.9, fill: '#fff', stroke: '#000', 'stroke-width': sw * 0.8, 'paint-order': 'stroke' });
+  ct.textContent = `(${r1(cx)}, ${r1(cy)})`;
+  ctr.appendChild(ct);
+  g.appendChild(ctr);
+  const t = el('title'); t.textContent = `第 ${b.line + 1} 行：${clsName(b.c)}`;
+  g.appendChild(t);
+  if (showText) {
+    const label = clsName(b.c);
+    const tw = label.length * fs * 0.62 + 8, th = fs + 6;
+    const ty = y - th < 0 ? y : y - th;
+    g.appendChild(el('rect', { x, y: ty, width: tw, height: th, fill: col }));
+    const tx = el('text', { x: x + 4, y: ty + th - 5, 'font-size': fs, fill: '#fff' });
+    tx.textContent = label; g.appendChild(tx);
+  }
+  // 修改模式且被選取時，畫出 8 個縮放控制點
+  if (state.edit && i === state.sel) {
+    const hs = sw * 7;
+    const pos = { nw: [x, y], n: [cx, y], ne: [x + w, y], e: [x + w, cy], se: [x + w, y + h], s: [cx, y + h], sw: [x, y + h], w: [x, cy] };
+    for (const [dir, [hx, hy]] of Object.entries(pos)) {
+      const hd = el('rect', { class: 'handle', 'data-h': dir, x: hx - hs / 2, y: hy - hs / 2, width: hs, height: hs, stroke: col });
+      hd.style.cursor = `${dir}-resize`;
+      g.appendChild(hd);
+    }
+  }
+  g.addEventListener('pointerdown', e => onPointerDown(e, i));
+  g.addEventListener('click', e => { e.stopPropagation(); if (!state.edit) select(state.sel === i ? -1 : i); });
+  g.addEventListener('mouseenter', () => hoverLine(i, true));
+  g.addEventListener('mouseleave', () => hoverLine(i, false));
+  return g;
+}
+
+// 載入圖片：先用 blob: 網址；若被環境封鎖（例如沙箱預覽的 CSP）或解碼失敗，改用 data: 網址。
+// 成功時把可用的網址存在 state.url，供 SVG <image> 使用；兩種都失敗回傳 null。
+async function loadImage(file) {
+  if (state.url?.startsWith('blob:')) URL.revokeObjectURL(state.url);
+  state.url = null;
+  const tryUrl = async url => {
+    const img = new Image();
+    img.src = url;
+    try { await img.decode(); return img.naturalWidth ? img : null; } catch { return null; }
+  };
+  const blobUrl = URL.createObjectURL(file);
+  let img = await tryUrl(blobUrl);
+  if (img) { state.url = blobUrl; return img; }
+  URL.revokeObjectURL(blobUrl);
+  const dataUrl = await new Promise(res => {
+    const fr = new FileReader();
+    fr.onload = () => res(fr.result); fr.onerror = () => res(null);
+    fr.readAsDataURL(file);
+  });
+  if (dataUrl) img = await tryUrl(dataUrl);
+  if (img) { state.url = dataUrl; return img; }
+  return null;
+}
+
+// 只重繪第 i 個框（拖曳時使用，避免整張圖重新載入）
+function redrawBox(i) {
+  const old = document.querySelector(`#canvas g.obj[data-i="${i}"]`);
+  const b = curBoxes()[i];
+  if (!old || !b) return;
+  const g = buildBox(b, i);
+  g ? old.replaceWith(g) : old.remove();
+}
+
+// ================= 標記檔預覽 =================
 function renderLabelPreview(key, boxes) {
   const f = state.labels.get(key);
   $('lpName').textContent = f ? f.name : '';
@@ -382,6 +550,7 @@ function renderLabelPreview(key, boxes) {
   if (!text.trim()) { body.innerHTML = '<div class="lp-empty">標記檔是空的（此圖為背景圖，沒有任何物件）。</div>'; return; }
   const byLine = new Map(boxes.map((b, i) => [b.line, i]));
   const { W, H } = state;
+  const top = body.scrollTop;
   body.innerHTML = lines.map((l, n) => {
     const i = byLine.get(n);
     if (i === undefined) {
@@ -392,14 +561,18 @@ function renderLabelPreview(key, boxes) {
     const toks = b.poly
       ? `<span class="tok t-c" style="background:${col}">${esc(c)}</span>` + rest.map((v, k) => `<span class="tok ${k % 2 ? 't-wh' : 't-xy'}">${esc(v)}</span>`).join('')
       : `<span class="tok t-c" style="background:${col}">${esc(c)}</span><span class="tok t-xy">${esc(rest[0])}</span><span class="tok t-xy">${esc(rest[1])}</span><span class="tok t-wh">${esc(rest[2])}</span><span class="tok t-wh">${esc(rest[3])}</span>`;
+    const mod = b.edited ? '<span class="mod">✎ 已修改（未儲存）</span>｜' : '';
     const ex = b.poly
-      ? `${esc(clsName(b.c))}｜多邊形 ${rest.length / 2} 個點`
-      : `${esc(clsName(b.c))}｜中心 (${r1(b.x * W)}, ${r1(b.y * H)}) px｜寬×高 ${r1(b.w * W)} × ${r1(b.h * H)} px`;
-    return `<div class="ln${state.hidden.has(b.c) ? ' hidden-cls' : ''}" data-i="${i}"><span class="no">${n + 1}</span><span class="raw">${toks}</span><span class="ex">${ex}</span></div>`;
+      ? `${mod}${esc(clsName(b.c))}｜多邊形 ${rest.length / 2} 個點`
+      : `${mod}${esc(clsName(b.c))}｜中心 (${r1(b.x * W)}, ${r1(b.y * H)}) px｜寬×高 ${r1(b.w * W)} × ${r1(b.h * H)} px`;
+    const cls = 'ln' + (state.hidden.has(b.c) ? ' hidden-cls' : '') + (b.edited ? ' edited' : '');
+    return `<div class="${cls}" data-i="${i}"><span class="no">${n + 1}</span><span class="raw">${toks}</span><span class="ex">${ex}</span></div>`;
   }).join('');
+  body.scrollTop = top;
   body.querySelectorAll('.ln[data-i]').forEach(d => {
     const i = +d.dataset.i;
-    d.onclick = () => select(state.sel === i ? -1 : i);
+    d.classList.toggle('sel', i === state.sel);
+    d.onclick = () => select(state.sel === i && !state.edit ? -1 : i);
     d.onmouseenter = () => hoverBox(i, true);
     d.onmouseleave = () => hoverBox(i, false);
   });
@@ -415,12 +588,17 @@ function hoverLine(i, on) {
 }
 
 function select(i) {
-  const boxes = state.cache.get(state.curKey) || [];
+  const boxes = curBoxes();
   if (i >= 0 && (!boxes[i] || state.hidden.has(boxes[i].c))) i = -1;
+  const prev = state.sel;
   state.sel = i;
+  // 修改模式：控制點只畫在選取的框上，因此選取改變時重繪新舊兩個框
+  if (state.edit && prev !== i) { if (prev >= 0) redrawBox(prev); if (i >= 0) redrawBox(i); }
   const svg = document.querySelector('#canvas svg');
   svg?.classList.toggle('has-sel', i >= 0);
   svg?.querySelectorAll('g.obj').forEach(g => g.classList.toggle('hl', +g.dataset.i === i));
+  // 被選取的框移到最上層，避免被其他框擋住而拖不到
+  if (state.edit && i >= 0) { const g = svg?.querySelector(`g.obj[data-i="${i}"]`); g && svg.appendChild(g); }
   document.querySelectorAll('#lpBody .ln').forEach(d => d.classList.toggle('sel', d.dataset.i !== undefined && +d.dataset.i === i));
   document.querySelector('#lpBody .ln.sel')?.scrollIntoView({ block: 'nearest' });
   renderCalc(i >= 0 ? boxes[i] : null);
@@ -432,7 +610,7 @@ function renderCalc(b) {
   const { W, H } = state, col = color(b.c);
   const cx = b.x * W, cy = b.y * H, w = b.w * W, h = b.h * H;
   const row = (k, f, r) => `<tr><td>${k}</td><td><span class="f">${f}</span>${r !== undefined ? ` = <span class="res">${r}</span>` : ''}</td></tr>`;
-  let html = `<div class="raw">第 ${b.line + 1} 行：${esc(b.tok.join(' '))}</div><table>`
+  let html = `<div class="raw">第 ${b.line + 1} 行${b.edited ? '（已修改）' : ''}：${esc(b.tok.join(' '))}</div><table>`
     + row('類別', `${b.c} → <span class="swatch" style="background:${col}"></span> ${esc(clsName(b.c))}`)
     + row('圖片尺寸', `W = ${W}, H = ${H}`);
   if (b.poly) {
@@ -440,25 +618,245 @@ function renderCalc(b) {
       + row('外接框中心', `(${r1(cx)}, ${r1(cy)}) px`)
       + row('外接框寬高', `${r1(w)} × ${r1(h)} px`);
   } else {
-    html += row('中心 x', `${b.x} × ${W}`, `${r1(cx)} px`)
-      + row('中心 y', `${b.y} × ${H}`, `${r1(cy)} px`)
-      + row('寬 w', `${b.w} × ${W}`, `${r1(w)} px`)
-      + row('高 h', `${b.h} × ${H}`, `${r1(h)} px`)
+    html += row('中心 x', `${n6(b.x)} × ${W}`, `${r1(cx)} px`)
+      + row('中心 y', `${n6(b.y)} × ${H}`, `${r1(cy)} px`)
+      + row('寬 w', `${n6(b.w)} × ${W}`, `${r1(w)} px`)
+      + row('高 h', `${n6(b.h)} × ${H}`, `${r1(h)} px`)
       + row('左上角', `(${r1(cx)} − ${r1(w)}/2, ${r1(cy)} − ${r1(h)}/2)`, `(${r1(cx - w / 2)}, ${r1(cy - h / 2)})`)
       + row('右下角', `(${r1(cx)} + ${r1(w)}/2, ${r1(cy)} + ${r1(h)}/2)`, `(${r1(cx + w / 2)}, ${r1(cy + h / 2)})`)
-      + row('面積佔比', `${b.w} × ${b.h}`, `${(b.w * b.h * 100).toFixed(2)}%`);
+      + row('面積佔比', `${n6(b.w)} × ${n6(b.h)}`, `${(b.w * b.h * 100).toFixed(2)}%`);
   }
   box.innerHTML = html + '</table>';
 }
 
+// ================= 修改模式 =================
+// 進入修改模式：記下目前框的快照，供「還原」使用
+function enterEdit() {
+  if (!state.labels.has(state.curKey) || !curBoxes().length) return;
+  state.edit = true; state.dirty = false; state.undo = [];
+  state.backup = cloneBoxes(curBoxes());
+  document.body.classList.add('editing');
+  render(true);
+}
+// 離開修改模式；revert 為 true 時丟棄未儲存的修改
+function exitEdit(revert = true) {
+  if (revert && state.backup && state.dirty) state.cache.set(state.curKey, state.backup);
+  state.edit = false; state.dirty = false; state.undo = []; state.backup = null; state.drag = null;
+  document.body.classList.remove('editing');
+}
+// 要離開目前圖片（或結束修改模式）前呼叫；回傳 false 代表使用者選擇留下
+function leaveEdit() {
+  if (!state.edit) return true;
+  if (state.dirty && !confirm('目前圖片的修改尚未儲存，確定要放棄這些修改嗎？')) return false;
+  exitEdit(true);
+  return true;
+}
+function toggleEdit() {
+  if (state.edit) { if (leaveEdit()) render(true); }
+  else enterEdit();
+}
+
+// 更新修改模式相關按鈕與狀態文字
+function updateEditUI() {
+  const key = state.curKey;
+  const canEdit = !!key && state.labels.has(key) && curBoxes().length > 0;
+  const btn = $('editBtn');
+  btn.disabled = !canEdit && !state.edit;
+  btn.textContent = state.edit ? '✔ 結束修改' : '✎ 修改';
+  btn.classList.toggle('editing', state.edit);
+  btn.title = canEdit || state.edit ? '進入／結束修改模式 (E)' : '這張圖片沒有可修改的框';
+  $('undoBtn').disabled = !state.undo.length;
+  $('revertBtn').disabled = !state.dirty;
+  $('saveBtn').disabled = !state.dirty;
+  const st = $('editState');
+  st.textContent = state.dirty ? '● 有未儲存的修改' : '修改模式：點選框後拖曳移動，拖曳白色控制點調整大小';
+  st.classList.toggle('dirty', state.dirty);
+  const sm = $('saveMode');
+  sm.textContent = state.lblHandles.get(key) ? '儲存方式：直接覆寫原檔' : '儲存方式：下載 .txt';
+  sm.title = state.lblHandles.get(key) ? '' : '若要直接覆寫原檔，請用 Chrome／Edge 重新點「選擇標記目錄」並允許編輯權限';
+}
+
+// 記錄一步復原
+function pushUndo() {
+  state.undo.push(cloneBoxes(curBoxes()));
+  if (state.undo.length > 100) state.undo.shift();
+}
+function undo() {
+  if (!state.edit || !state.undo.length) return;
+  state.cache.set(state.curKey, state.undo.pop());
+  afterGeometryChange(true);
+}
+function revertAll() {
+  if (!state.edit || !state.dirty) return;
+  if (!confirm('確定要放棄這張圖片所有未儲存的修改嗎？')) return;
+  state.cache.set(state.curKey, cloneBoxes(state.backup)); state.undo = [];
+  afterGeometryChange(true);
+}
+// 框的幾何改變後：重算是否有修改、更新畫面
+function afterGeometryChange(full = false) {
+  const boxes = curBoxes();
+  // 與快照相同的框，取消「已修改」標記
+  const bk = state.backup || [];
+  boxes.forEach((b, i) => {
+    const o = bk[i];
+    if (o && geomKey([o]) === geomKey([b])) { b.edited = false; b.tok = [...o.tok]; }
+  });
+  state.dirty = geomKey(boxes) !== geomKey(bk);
+  if (full) { render(true); return; }
+  renderLabelPreview(state.curKey, boxes);
+  select(state.sel);
+  updateEditUI();
+}
+
+// 依新的上下左右邊界（0~1 比例）更新框；多邊形會等比例縮放／平移每個點
+function setBounds(b, o, l, t, r, btm) {
+  if (o.poly) {
+    const ol = o.x - o.w / 2, ot = o.y - o.h / 2;
+    const sx = o.w ? (r - l) / o.w : 1, sy = o.h ? (btm - t) / o.h : 1;
+    b.poly = o.poly.map((v, k) => k % 2 === 0 ? l + (v - ol) * sx : t + (v - ot) * sy);
+  }
+  b.x = (l + r) / 2; b.y = (t + btm) / 2; b.w = r - l; b.h = btm - t;
+  b.edited = true;
+  b.tok = boxTokens(b);
+}
+
+// 套用一次拖曳／縮放。mode：'move' 或方向字串（n、se、w…）；dxPx/dyPx 為像素位移
+function applyDelta(i, o, mode, dxPx, dyPx) {
+  const { W, H } = state, b = curBoxes()[i];
+  let dx = dxPx / W, dy = dyPx / H;
+  let l = o.x - o.w / 2, r = o.x + o.w / 2, t = o.y - o.h / 2, btm = o.y + o.h / 2;
+  if (mode === 'move') {
+    // 整個框平移，並限制不能超出圖片
+    dx = clamp(dx, -l, 1 - r); dy = clamp(dy, -t, 1 - btm);
+    l += dx; r += dx; t += dy; btm += dy;
+  } else {
+    const minW = 2 / W, minH = 2 / H; // 最小 2 px，避免框被縮成 0 或翻轉
+    if (mode.includes('w')) l = clamp(l + dx, 0, r - minW);
+    if (mode.includes('e')) r = clamp(r + dx, l + minW, 1);
+    if (mode.includes('n')) t = clamp(t + dy, 0, btm - minH);
+    if (mode.includes('s')) btm = clamp(btm + dy, t + minH, 1);
+  }
+  setBounds(b, o, l, t, r, btm);
+}
+
+// 取得滑鼠在圖片座標系（像素）的位置
+function svgPoint(e) {
+  const svg = document.querySelector('#canvas svg');
+  const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+  return p.matrixTransform(svg.getScreenCTM().inverse());
+}
+
+function onPointerDown(e, i) {
+  if (!state.edit || e.button !== 0) return;
+  e.preventDefault(); e.stopPropagation();
+  state.suppressClick = true;
+  const mode = e.target.dataset?.h || 'move';
+  if (state.sel !== i) select(i);
+  const b = curBoxes()[i];
+  state.drag = { i, mode, p0: svgPoint(e), orig: cloneBoxes([b])[0], moved: false, raf: 0 };
+}
+
+window.addEventListener('pointermove', e => {
+  const d = state.drag; if (!d) return;
+  const p = svgPoint(e);
+  const dx = p.x - d.p0.x, dy = p.y - d.p0.y;
+  if (!d.moved) {
+    if (Math.hypot(dx, dy) < 1) return; // 小於 1 px 視為點擊
+    d.moved = true; pushUndo();
+  }
+  applyDelta(d.i, d.orig, d.mode, dx, dy);
+  redrawBox(d.i);
+  // 換算說明與預覽以 requestAnimationFrame 節流更新
+  if (!d.raf) d.raf = requestAnimationFrame(() => { d.raf = 0; renderCalc(curBoxes()[d.i]); });
+});
+
+window.addEventListener('pointerup', () => {
+  const d = state.drag; if (!d) return;
+  state.drag = null;
+  if (d.raf) cancelAnimationFrame(d.raf);
+  if (d.moved) afterGeometryChange();
+  setTimeout(() => { state.suppressClick = false; }, 0);
+});
+
+// 鍵盤微調：Shift + 方向鍵 1 px，再加 Alt 為 10 px
+function nudge(dxPx, dyPx) {
+  if (!state.edit || state.sel < 0) return;
+  pushUndo();
+  const o = cloneBoxes([curBoxes()[state.sel]])[0];
+  applyDelta(state.sel, o, 'move', dxPx, dyPx);
+  redrawBox(state.sel);
+  afterGeometryChange();
+}
+
+// ================= 儲存 =================
+// 依原始文字組出新內容：只替換被修改的行，其餘（含格式錯誤行、空行、換行符號）保持原樣
+function buildLabelText(key) {
+  const raw = state.raw.get(key) || '';
+  const eol = raw.includes('\r\n') ? '\r\n' : '\n';
+  const trailing = /\r?\n$/.test(raw);
+  const lines = raw.replace(/\r?\n$/, '').split(/\r?\n/);
+  (state.cache.get(key) || []).forEach(b => { if (b.edited) lines[b.line] = b.tok.join(' '); });
+  return lines.join(eol) + (trailing ? eol : '');
+}
+
+function downloadText(text, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+async function saveLabels() {
+  if (!state.edit || !state.dirty) return;
+  const key = state.curKey, f = state.labels.get(key);
+  if (!f) return;
+  const text = buildLabelText(key);
+  const h = state.lblHandles.get(key);
+  let msg;
+  if (h) {
+    try {
+      // 確認有寫入權限，再直接覆寫原檔
+      if ((await h.queryPermission({ mode: 'readwrite' })) !== 'granted'
+          && (await h.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('未取得寫入權限');
+      const w = await h.createWritable();
+      await w.write(text); await w.close();
+      state.labels.set(key, await h.getFile());
+      msg = `已儲存：${f.name}（已覆寫原檔）`;
+    } catch (err) {
+      downloadText(text, f.name);
+      msg = `無法寫回原檔（${err.message}），已改為下載 ${f.name}`;
+    }
+  } else {
+    downloadText(text, f.name);
+    msg = `已下載 ${f.name}，請用它取代原本的標記檔`;
+  }
+  // 儲存成功後，以新內容作為基準
+  state.raw.set(key, text);
+  const boxes = curBoxes();
+  boxes.forEach(b => { b.edited = false; });
+  state.backup = cloneBoxes(boxes); state.undo = []; state.dirty = false;
+  renderLabelPreview(key, boxes); select(state.sel); updateEditUI();
+  toast(msg, 3500);
+}
+
+$('editBtn').onclick = toggleEdit;
+$('undoBtn').onclick = undo;
+$('revertBtn').onclick = revertAll;
+$('saveBtn').onclick = saveLabels;
+// 有未儲存修改時，關閉或重新整理頁面前提醒
+window.addEventListener('beforeunload', e => { if (state.dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+// ================= 導覽與快捷鍵 =================
 function step(d) {
   if (!state.view.length) return;
   const pos = state.view.indexOf(state.items[state.idx]);
   const next = state.view[Math.min(state.view.length - 1, Math.max(0, (pos < 0 ? 0 : pos + d)))];
-  state.idx = state.items.indexOf(next); render();
+  goTo(state.items.indexOf(next));
 }
 function stepLine(d) {
-  const boxes = (state.cache.get(state.curKey) || []).map((b, i) => i).filter(i => !state.hidden.has(state.cache.get(state.curKey)[i].c));
+  const all = curBoxes();
+  const boxes = all.map((b, i) => i).filter(i => !state.hidden.has(all[i].c));
   if (!boxes.length) return;
   const pos = boxes.indexOf(state.sel);
   select(boxes[pos < 0 ? (d > 0 ? 0 : boxes.length - 1) : Math.min(boxes.length - 1, Math.max(0, pos + d))]);
@@ -469,6 +867,19 @@ $('showText').onchange = () => render(true);
 $('lineW').oninput = () => document.querySelector('#canvas svg')?.style.setProperty('--sw', $('lineW').value);
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
+  const ctrl = e.ctrlKey || e.metaKey;
+  // ---- 修改模式快捷鍵 ----
+  if (ctrl && (e.key === 's' || e.key === 'S')) { e.preventDefault(); saveLabels(); return; }
+  if (ctrl && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); undo(); return; }
+  if (state.edit && e.shiftKey && e.key.startsWith('Arrow')) {
+    e.preventDefault();
+    const s = e.altKey ? 10 : 1;
+    const v = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, -s], ArrowDown: [0, s] }[e.key];
+    nudge(...v); return;
+  }
+  if (ctrl) return;
+  if (e.key === 'e' || e.key === 'E') { toggleEdit(); return; }
+  // ---- 原有快捷鍵 ----
   if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
   if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
   if (e.key === 'ArrowUp') { e.preventDefault(); stepLine(-1); }
