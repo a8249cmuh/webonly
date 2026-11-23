@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="day">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>從 Gemini 對話到 AI Agent｜互動教學</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ========== 主題變數 ========== */
+:root[data-theme="day"]{
+  --bg-main:#F8FAFC;--bg-card:#FFFFFF;--bg-subtle:#EFF6FF;--text-main:#0F172A;--text-muted:#475569;
+  --border-color:#E2E8F0;--accent-primary:#2563EB;--accent-secondary:#0D9488;--accent-warn:#F59E0B;--accent-danger:#DC2626;
+  --card-shadow:0 4px 20px -2px rgba(15,23,42,.08);--card-border-width:1px;--on-accent:#FFFFFF;
+  --code-bg:#0F172A;--code-text:#E2E8F0;--glow:0 0 0 rgba(0,0,0,0);
+}
+:root[data-theme="night"]{
+  --bg-main:#0B0F19;--bg-card:#151C2C;--bg-subtle:#1B2438;--text-main:#F8FAFC;--text-muted:#94A3B8;
+  --border-color:#26334D;--accent-primary:#38BDF8;--accent-secondary:#A855F7;--accent-warn:#FBBF24;--accent-danger:#F87171;
+  --card-shadow:0 8px 30px rgba(0,0,0,.45);--card-border-width:1px;--on-accent:#0B0F19;
+  --code-bg:#070A12;--code-text:#E2E8F0;
+}
+:root[data-theme="candy"]{
+  --bg-main:#FFF5F8;--bg-card:#FFFFFF;--bg-subtle:#FCE7F3;--text-main:#3B0764;--text-muted:#701A75;
+  --border-color:#F472B6;--accent-primary:#EC4899;--accent-secondary:#06B6D4;--accent-warn:#CA8A04;--accent-danger:#E11D48;
+  --card-shadow:4px 4px 0px #F472B6;--card-border-width:2px;--on-accent:#FFFFFF;
+  --code-bg:#3B0764;--code-text:#FDF4FF;
+}
+:root[data-theme="dopamine"]{
+  --bg-main:#FEFCE8;--bg-card:#FFFFFF;--bg-subtle:#E0F2FE;--text-main:#0F172A;--text-muted:#334155;
+  --border-color:#38BDF8;--accent-primary:#0284C7;--accent-secondary:#F59E0B;--accent-warn:#D97706;--accent-danger:#E11D48;
+  --card-shadow:4px 4px 0px #FACC15;--card-border-width:2px;--on-accent:#FFFFFF;
+  --code-bg:#0C4A6E;--code-text:#F0F9FF;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Noto Sans TC",system-ui,sans-serif;background:var(--bg-main);color:var(--text-main);line-height:1.75;transition:background .3s,color .3s}
+a{color:var(--accent-primary)}
+code.inline{font-family:"JetBrains Mono",monospace;background:var(--bg-subtle);padding:1px 6px;border-radius:6px;font-size:.9em;color:var(--accent-primary)}
+
+/* ========== 頂部 ========== */
+header{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg-main) 88%,transparent);backdrop-filter:blur(10px);border-bottom:var(--card-border-width) solid var(--border-color)}
+.topbar{max-width:1200px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;flex-direction:column;line-height:1.2;min-width:170px}
+.brand b{font-size:1.05rem;font-weight:900}
+.brand small{font-family:"JetBrains Mono",monospace;font-size:.68rem;color:var(--text-muted);letter-spacing:.05em}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.tab{border:var(--card-border-width) solid var(--border-color);background:var(--bg-card);color:var(--text-main);padding:6px 12px;border-radius:999px;cursor:pointer;font:inherit;font-size:.85rem;transition:.2s}
+.tab:hover{border-color:var(--accent-primary)}
+.tab.active{background:var(--accent-primary);color:var(--on-accent);border-color:var(--accent-primary);font-weight:700}
+.themes{display:flex;gap:4px}
+.themes button{border:var(--card-border-width) solid var(--border-color);background:var(--bg-card);color:var(--text-main);border-radius:10px;padding:5px 9px;cursor:pointer;font:inherit;font-size:.8rem}
+.themes button.on{outline:2px solid var(--accent-primary)}
+
+/* ========== Hero 與路線圖 ========== */
+.hero{max-width:1200px;margin:0 auto;padding:26px 18px 6px}
+.hero h1{margin:0 0 4px;font-size:clamp(1.5rem,3vw,2.2rem);font-weight:900}
+.hero p{margin:0;color:var(--text-muted)}
+.roadmap{width:100%;height:auto;margin-top:10px}
+.rm-line{stroke:var(--border-color);stroke-width:3;stroke-dasharray:6 6;fill:none}
+.rm-line.done{stroke:var(--accent-primary);animation:svg-dash-flow 1s linear infinite}
+.rm-node{cursor:pointer}
+.rm-node .core{fill:var(--bg-card);stroke:var(--border-color);stroke-width:3;transition:.3s}
+.rm-node .num{fill:var(--text-main);font-weight:900;font-size:18px;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.rm-node .lbl{fill:var(--text-muted);font-size:13px;text-anchor:middle;font-weight:500}
+.rm-node .ring{fill:none;stroke:var(--accent-primary);stroke-width:3;opacity:0;transform-box:fill-box;transform-origin:center}
+.rm-node:hover .core{stroke:var(--accent-primary)}
+.rm-node.visited .core{stroke:var(--accent-primary)}
+.rm-node.active .core{fill:var(--accent-primary);stroke:var(--accent-primary);transform-box:fill-box;transform-origin:center;animation:svg-breathe 2.4s ease-in-out infinite}
+.rm-node.active .num{fill:var(--on-accent)}
+.rm-node.active .lbl{fill:var(--accent-primary);font-weight:900}
+.rm-node.active .ring{animation:svg-pulse-ring 1.8s ease-out infinite}
+.where{display:inline-flex;align-items:center;gap:8px;margin-top:4px;font-size:.9rem;color:var(--text-muted)}
+.dot-live{width:9px;height:9px;border-radius:50%;background:var(--accent-secondary);animation:blink 1.2s infinite}
+
+/* ========== 章節與卡片 ========== */
+main{max-width:1200px;margin:0 auto;padding:10px 18px 60px}
+section.ch{display:none;animation:fadein .45s ease}
+section.ch.show{display:block}
+.ch-title{display:flex;align-items:baseline;gap:12px;margin:18px 0 6px}
+.ch-title .no{font-family:"JetBrains Mono",monospace;color:var(--accent-primary);font-weight:600}
+.ch-title h2{margin:0;font-size:1.6rem;font-weight:900}
+.lead{color:var(--text-muted);margin:0 0 14px}
+.card{background:var(--bg-card);border:var(--card-border-width) solid var(--border-color);border-radius:16px;box-shadow:var(--card-shadow);padding:18px 20px;margin:16px 0}
+.card h3{margin:0 0 8px;font-size:1.15rem}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+.tip{border-left:4px solid var(--accent-secondary);background:var(--bg-subtle);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0}
+.warn{border-left:4px solid var(--accent-danger);background:color-mix(in srgb,var(--accent-danger) 9%,var(--bg-card));padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:6px 0 6px 40px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:7px;width:28px;height:28px;border-radius:50%;background:var(--accent-primary);color:var(--on-accent);display:grid;place-items:center;font-weight:900;font-size:.85rem}
+table.cmp{width:100%;border-collapse:collapse;font-size:.92rem}
+table.cmp th,table.cmp td{border-bottom:1px solid var(--border-color);padding:9px 8px;text-align:left;vertical-align:top}
+table.cmp th{background:var(--bg-subtle)}
+table.cmp td code{font-family:"JetBrains Mono",monospace;font-size:.82rem;color:var(--accent-primary)}
+.badge{display:inline-block;font-size:.72rem;padding:1px 8px;border-radius:999px;background:var(--accent-secondary);color:var(--on-accent);font-weight:700;vertical-align:middle}
+
+/* ========== 程式碼區塊 ========== */
+.code{position:relative;margin:12px 0;border-radius:12px;overflow:hidden;border:var(--card-border-width) solid var(--border-color)}
+.code .bar{display:flex;justify-content:space-between;align-items:center;background:color-mix(in srgb,var(--code-bg) 85%,#fff);color:#CBD5E1;font-size:.78rem;padding:6px 12px;font-family:"JetBrains Mono",monospace}
+.code pre{margin:0;background:var(--code-bg);color:var(--code-text);padding:14px 16px;overflow:auto;font-family:"JetBrains Mono","Noto Sans TC",monospace;font-size:.84rem;line-height:1.65}
+.copy{border:1px solid #475569;background:transparent;color:#E2E8F0;border-radius:8px;padding:3px 10px;cursor:pointer;font:inherit;font-size:.75rem}
+.copy:hover{background:#334155}
+.copy.ok{background:#059669;border-color:#059669}
+.t-kw{color:#C084FC;font-weight:600}.t-str{color:#86EFAC}.t-com{color:#94A3B8;font-style:italic}.t-num{color:#FCD34D}.t-fn{color:#7DD3FC}
+
+/* ========== 互動元件共用 ========== */
+.sim{border:2px dashed var(--accent-primary);border-radius:16px;padding:16px;background:var(--bg-subtle);margin:16px 0;position:relative}
+.sim-tag{position:absolute;top:-13px;left:16px;background:var(--accent-primary);color:var(--on-accent);font-size:.75rem;font-weight:700;padding:2px 10px;border-radius:999px}
+.sim-tag::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent-warn);margin-left:6px;animation:blink 1s infinite;vertical-align:middle}
+.btn{border:var(--card-border-width) solid var(--accent-primary);background:var(--accent-primary);color:var(--on-accent);border-radius:10px;padding:7px 14px;cursor:pointer;font:inherit;font-weight:700;font-size:.88rem;transition:.15s}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn.ghost{background:var(--bg-card);color:var(--accent-primary)}
+.btn.sel{background:var(--accent-secondary);border-color:var(--accent-secondary);color:var(--on-accent)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+input[type=text]{flex:1;min-width:180px;padding:8px 12px;border-radius:10px;border:var(--card-border-width) solid var(--border-color);background:var(--bg-card);color:var(--text-main);font:inherit}
+.panel{background:var(--bg-card);border:var(--card-border-width) solid var(--border-color);border-radius:12px;padding:12px 14px;font-size:.9rem;min-height:60px}
+.mono{font-family:"JetBrains Mono","Noto Sans TC",monospace;font-size:.8rem;white-space:pre-wrap;word-break:break-all}
+.chatlog{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.bubble{padding:7px 12px;border-radius:12px;max-width:85%;font-size:.9rem}
+.bubble.u{align-self:flex-end;background:var(--accent-primary);color:var(--on-accent)}
+.bubble.a{align-self:flex-start;background:var(--bg-subtle);border:1px solid var(--border-color)}
+.bubble.s{align-self:center;background:transparent;color:var(--text-muted);font-size:.8rem}
+.bubble.bad{border-color:var(--accent-danger);color:var(--accent-danger)}
+svg text{font-family:"Noto Sans TC",sans-serif}
+.svg-box{fill:var(--bg-card);stroke:var(--border-color);stroke-width:2}
+.svg-box.on{stroke:var(--accent-primary);stroke-width:3;filter:drop-shadow(0 0 6px var(--accent-primary))}
+.svg-txt{fill:var(--text-main);font-size:14px;text-anchor:middle;dominant-baseline:central;font-weight:700}
+.svg-sub{fill:var(--text-muted);font-size:11px;text-anchor:middle;dominant-baseline:central}
+.flow{fill:none;stroke:var(--border-color);stroke-width:3;stroke-dasharray:8 6}
+.flow.on{stroke:var(--accent-primary);animation:svg-dash-flow .6s linear infinite}
+.flow.err{stroke:var(--accent-danger);animation:svg-dash-flow .6s linear infinite}
+.flow.ok2{stroke:var(--accent-secondary);animation:svg-dash-flow .6s linear infinite}
+.breathe{transform-box:fill-box;transform-origin:center;animation:svg-breathe 2.4s ease-in-out infinite}
+.pulse{transform-box:fill-box;transform-origin:center;animation:svg-pulse-ring 1.6s ease-out infinite}
+.hl{background:color-mix(in srgb,var(--accent-warn) 25%,transparent);border-radius:4px}
+
+/* 保留字分類器 */
+.legend button{border:2px solid transparent;border-radius:999px;padding:4px 12px;cursor:pointer;font:inherit;font-size:.82rem;font-weight:700;color:#0F172A}
+.legend button.dim{opacity:.35}
+.c-kw{background:#E9D5FF}.c-lib{background:#BAE6FD}.c-api{background:#FDE68A}.c-user{background:#BBF7D0}
+pre.cls span[data-c]{border-radius:3px;cursor:help;transition:.2s;padding:0 1px}
+pre.cls span[data-c="kw"]{color:#C084FC;box-shadow:inset 0 -2px 0 #C084FC}
+pre.cls span[data-c="lib"]{color:#7DD3FC;box-shadow:inset 0 -2px 0 #7DD3FC}
+pre.cls span[data-c="api"]{color:#FCD34D;box-shadow:inset 0 -2px 0 #FCD34D}
+pre.cls span[data-c="user"]{color:#86EFAC;box-shadow:inset 0 -2px 0 #86EFAC}
+pre.cls.focus span[data-c]{opacity:.25}
+pre.cls.focus.f-kw span[data-c="kw"],pre.cls.focus.f-lib span[data-c="lib"],pre.cls.focus.f-api span[data-c="api"],pre.cls.focus.f-user span[data-c="user"]{opacity:1;background:rgba(255,255,255,.12)}
+pre.cls span.picked{outline:2px solid #fff}
+
+/* 開關 */
+.sw{display:inline-flex;align-items:center;gap:6px;background:var(--bg-card);border:var(--card-border-width) solid var(--border-color);border-radius:999px;padding:4px 12px 4px 6px;cursor:pointer;font-size:.85rem;user-select:none}
+.sw i{width:30px;height:17px;border-radius:999px;background:var(--border-color);position:relative;transition:.2s}
+.sw i::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on i{background:var(--accent-secondary)}
+.sw.on i::after{left:15px}
+select{padding:7px 10px;border-radius:10px;border:var(--card-border-width) solid var(--border-color);background:var(--bg-card);color:var(--text-main);font:inherit}
+
+footer{text-align:center;color:var(--text-muted);font-size:.8rem;padding:20px}
+.navbtns{display:flex;justify-content:space-between;margin-top:24px}
+
+/* ========== 動畫 ========== */
+@keyframes svg-breathe{0%,100%{transform:scale(1);opacity:.88}50%{transform:scale(1.08);opacity:1}}
+@keyframes svg-pulse-ring{0%{transform:scale(.95);opacity:.8}100%{transform:scale(1.6);opacity:0}}
+@keyframes svg-dash-flow{to{stroke-dashoffset:-28}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="topbar">
+    <div class="brand"><b>🦞 AI Agent 入門</b><small>2026.11.23.A</small></div>
+    <nav class="tabs" id="tabs"></nav>
+    <div class="themes" id="themes">
+      <button data-t="day">☀️ 白天</button>
+      <button data-t="night">🌙 黑夜</button>
+      <button data-t="candy">🍬 糖果</button>
+      <button data-t="dopamine">🎨 多巴胺</button>
+    </div>
+  </div>
+</header>
+
+<div class="hero">
+  <h1>從「跟 Gemini 說一句話」到「會自己動手的 AI Agent」</h1>
+  <p>六個步驟，一步一步把一行 API 呼叫，長成能執行指令的小龍蝦 Agent。點下方節點或上方按鈕切換章節。</p>
+  <svg class="roadmap" id="roadmap" viewBox="0 0 960 120" role="img" aria-label="章節路線圖"></svg>
+  <div class="where"><span class="dot-live"></span><span id="whereTxt">目前瀏覽：第 1 章</span></div>
+</div>
+
+<main>
+
+<!-- ================= 第 1 章 ================= -->
+<section class="ch" id="ch1">
+  <div class="ch-title"><span class="no">CH.01</span><h2>官網入門：第一次和 Gemini 對話</h2></div>
+  <p class="lead">先照著官方 Quickstart 的流程，在 Colab 送出「一次」請求、拿回「一次」回答。</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>🧭 準備四步驟</h3>
+      <ol class="steps">
+        <li>到 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> 申請免費的 API Key。</li>
+        <li>在 Colab 左側 🔑「密鑰」面板新增名稱 <code class="inline">GEMINI_API_KEY</code>，並開啟「筆記本存取權」。</li>
+        <li>安裝官方 SDK：<code class="inline">pip install -U google-genai</code>。</li>
+        <li>建立 <code class="inline">genai.Client</code>，呼叫 <code class="inline">client.interactions.create()</code>。</li>
+      </ol>
+      <div class="tip">官方現在推薦新專案使用 <b>Interactions API</b>（<code class="inline">client.interactions.create</code>）；舊的 <code class="inline">generate_content</code> 仍然完整支援，網路上很多範例還是用它。參考：<a href="https://aistudio.google.com/docs/get-started" target="_blank" rel="noopener">官方入門文件</a>、<a href="https://ai.google.dev/gemini-api/docs/interactions" target="_blank" rel="noopener">Interactions 文件</a>。</div>
+    </div>
+    <div class="card">
+      <h3>🔐 為什麼不把金鑰直接寫在程式裡？</h3>
+      <p>API Key 等於你的帳號密碼＋信用卡。寫死在 <code class="inline">.ipynb</code> 裡，一分享筆記本就外流了。用 <code class="inline">userdata.get()</code> 從 Colab 密鑰讀取，程式碼可以放心分享。</p>
+      <div class="warn">⚠️ 名稱必須<b>完全一致</b>：密鑰面板寫 <code class="inline">GEMINI_API_KEY</code>，程式就要寫 <code class="inline">userdata.get('GEMINI_API_KEY')</code>，大小寫也要對。</div>
+    </div>
+  </div>
+
+  <div class="sim">
+    <span class="sim-tag">互動地圖：官方文件與 Gemini 模型家族</span>
+    <p style="margin:4px 0 8px;font-size:.9rem;color:var(--text-muted)">點選外圈的模型家族，右邊會列出所有 Model ID。文字模型可以按「套用到範例」，下方的範例程式會自動換成那個模型。底部兩個按鈕直接連到官方文件。</p>
+    <div class="grid2" style="grid-template-columns:1.15fr 1fr">
+      <svg viewBox="0 0 560 400" style="width:100%;height:auto" id="mm-svg" role="img" aria-label="Gemini 模型家族地圖"></svg>
+      <div>
+        <div class="panel" id="mm-panel" style="max-height:400px;overflow:auto">👈 點一個模型家族。</div>
+        <div class="row" style="font-size:.8rem;color:var(--text-muted);gap:12px">
+          <span><b style="color:#10B981">●</b> 穩定</span><span><b style="color:#3B82F6">●</b> 新推出</span><span><b style="color:#EAB308">●</b> 預覽</span><span><b style="color:#F97316">●</b> 已棄用</span><span><b style="color:#94A3B8">●</b> 未標示</span>
+        </div>
+      </div>
+    </div>
+    <div class="tip" style="font-size:.88rem">📌 資料整理自官方 <a href="https://aistudio.google.com/docs/models" target="_blank" rel="noopener">模型清單</a>（2026.11.23）。官方入門範例用的是 <code class="inline">gemini-4-hydrogen</code>；本教學用 <code class="inline">gemini-3.5-flash-lite</code>，兩者都適合新專案。注意：<code class="inline">gemini-2.5-flash</code> 已棄用，2026/12/1 起會被導向 <code class="inline">gemini-3.5-flash-lite</code>。模型更新很快，上課前請再到官網確認一次。</div>
+    <details style="font-size:.88rem"><summary style="cursor:pointer;font-weight:700">⛔ 已停用的模型（看到舊範例用這些名字要換掉）</summary>
+      <p class="mono" style="margin:6px 0">gemini-2.0-flash · gemini-2.0-flash-lite · gemini-3.1-flash-lite-preview · gemini-3-pro-preview · imagen-4.0-generate · gemini-robotics-er-1.6-preview · gemini-2.5-computer-use-preview-10-2025</p>
+    </details>
+  </div>
+
+  <div class="code" data-code="c1"></div>
+
+  <div class="sim">
+    <span class="sim-tag">互動模擬：一次請求的來回</span>
+    <svg viewBox="0 0 760 170" style="width:100%;height:auto">
+      <path id="s1-go" class="flow" d="M180,70 L580,70"/>
+      <path id="s1-back" class="flow" d="M580,110 L180,110"/>
+      <rect class="svg-box" id="s1-colab" x="30" y="40" width="150" height="100" rx="14"/>
+      <text class="svg-txt" x="105" y="78">🧑‍💻 Colab</text>
+      <text class="svg-sub" x="105" y="104">你的程式</text>
+      <rect class="svg-box" id="s1-srv" x="580" y="40" width="150" height="100" rx="14"/>
+      <text class="svg-txt" x="655" y="78">☁️ Gemini</text>
+      <text class="svg-sub" x="655" y="104">Google 伺服器</text>
+      <text class="svg-sub" x="380" y="55">model + input + api_key</text>
+      <text class="svg-sub" x="380" y="128">Interaction 物件（含 output_text）</text>
+      <circle id="s1-pkt" cx="180" cy="70" r="9" fill="var(--accent-warn)" opacity="0"/>
+    </svg>
+    <div class="row"><button class="btn" id="s1-run">▶ 送出請求</button><span style="color:var(--text-muted);font-size:.85rem">送出後，點下方回傳物件裡的欄位看說明</span></div>
+    <div class="grid2">
+      <div class="panel mono" id="s1-obj">（尚未送出）</div>
+      <div class="panel" id="s1-exp">👈 點左邊的藍色欄位名稱。</div>
+    </div>
+  </div>
+
+  <div class="code" data-code="c1b"></div>
+  <div class="card">
+    <h3>🩺 跑不通時，看錯誤訊息對照</h3>
+    <table class="cmp">
+      <tr><th>錯誤訊息關鍵字</th><th>原因</th><th>解法</th></tr>
+      <tr><td><code>NameError: name 'client' is not defined</code></td><td>這個儲存格沒有建立 client，或執行階段重啟過</td><td>先執行建立 <code>client</code> 的那幾行（上面範例已改成可單獨執行）</td></tr>
+      <tr><td><code>AttributeError: ... has no attribute 'interactions'</code></td><td>google-genai 版本太舊</td><td><code>!pip install -U google-genai</code> 後「重新啟動工作階段」</td></tr>
+      <tr><td><code>SecretNotFoundError</code> / <code>NotebookAccessError</code></td><td>密鑰名稱不對，或沒開「筆記本存取權」</td><td>到左側 🔑 檢查名稱與開關</td></tr>
+      <tr><td><code>400 API key not valid</code></td><td>金鑰貼錯或已刪除</td><td>到 AI Studio 重新複製</td></tr>
+      <tr><td><code>404 ... model not found</code></td><td>模型名稱打錯</td><td>確認是 <code>gemini-3.5-flash-lite</code>（全小寫、用連字號）</td></tr>
+      <tr><td><code>429 RESOURCE_EXHAUSTED</code></td><td>免費額度用完或請求太頻繁</td><td>等一下再試，或換模型</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ================= 第 2 章 ================= -->
+<section class="ch" id="ch2">
+  <div class="ch-title"><span class="no">CH.02</span><h2>連續聊天：加一個 while 迴圈</h2></div>
+  <p class="lead">把「輸入 → 呼叫 → 印出」包進 <code class="inline">while True</code>，就能一直聊。但要留一個出口，不然只能按停止鍵。</p>
+
+  <div class="card">
+    <h3>🐞 先修正原本程式的兩個問題</h3>
+    <div class="code" data-code="c2bug"></div>
+    <ul>
+      <li><b>NameError</b>：<code class="inline">msg</code> 從來沒有建立，第一圈 <code class="inline">msg.append()</code> 就會出錯，要先寫 <code class="inline">msg = []</code>。</li>
+      <li><b>只存一半</b>：串列裡只有「使用者說的話」，模型的回答沒存進去，模型看不到自己說過什麼（第 3 章會用模擬器示範後果）。</li>
+      <li><code class="inline">str(msg)</code> 會送出 <code class="inline">['你好', '我叫小明']</code> 這種 Python 串列的樣子，模型看得懂但不夠清楚，第 3 章有更好的寫法。</li>
+    </ul>
+  </div>
+
+  <div class="code" data-code="c2"></div>
+
+  <div class="sim">
+    <span class="sim-tag">互動模擬：while 迴圈怎麼轉</span>
+    <div class="grid2">
+      <svg viewBox="0 0 400 270" style="width:100%;height:auto">
+        <circle cx="200" cy="135" r="95" fill="none" stroke="var(--border-color)" stroke-width="3" stroke-dasharray="8 6" id="s2-ring"/>
+        <g id="s2-n0"><circle cx="200" cy="40" r="34" class="svg-box"/><text class="svg-txt" x="200" y="34">input()</text><text class="svg-sub" x="200" y="52">等你打字</text></g>
+        <g id="s2-n1"><circle cx="282" cy="182" r="34" class="svg-box"/><text class="svg-txt" x="282" y="176" style="font-size:12px">create()</text><text class="svg-sub" x="282" y="194">問 Gemini</text></g>
+        <g id="s2-n2"><circle cx="118" cy="182" r="34" class="svg-box"/><text class="svg-txt" x="118" y="176">print()</text><text class="svg-sub" x="118" y="194">印出回答</text></g>
+        <text class="svg-txt" x="200" y="128" id="s2-count" style="font-size:22px">第 0 圈</text>
+        <text class="svg-sub" x="200" y="152" id="s2-state">while True</text>
+        <circle id="s2-dot" cx="200" cy="40" r="8" fill="var(--accent-warn)"/>
+        <g id="s2-exit" opacity="0"><rect x="300" y="10" width="92" height="36" rx="10" fill="var(--accent-danger)"/><text x="346" y="28" fill="#fff" font-size="14" text-anchor="middle" dominant-baseline="central" font-weight="700">break 🚪</text></g>
+      </svg>
+      <div>
+        <div class="panel chatlog" id="s2-log"><div class="bubble s">輸入一句話試試，輸入 exit 會跳出迴圈</div></div>
+        <div class="row"><input type="text" id="s2-in" placeholder="例如：你好 / 今天天氣如何 / exit"><button class="btn" id="s2-send">送出</button><button class="btn ghost" id="s2-reset">重來</button></div>
+        <div class="tip" style="font-size:.88rem">觀察：每一圈都是<b>全新</b>的請求，模型不記得上一圈說了什麼。這就是第 3 章要解決的事。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 第 3 章 ================= -->
+<section class="ch" id="ch3">
+  <div class="ch-title"><span class="no">CH.03</span><h2>上下文連貫：讓模型「記得」</h2></div>
+  <p class="lead">API 本身是<b>無狀態</b>的：每次呼叫都像第一次見面。想要記憶，就要把過去的對話一起交給它，有三種做法。</p>
+
+  <div class="sim">
+    <span class="sim-tag">互動模擬：四種寫法，記憶力大不同</span>
+    <div class="row" id="s3-modes">
+      <button class="btn ghost" data-m="none">① 沒記憶（第 2 章）</button>
+      <button class="btn ghost" data-m="useronly">② 原始寫法：只存使用者</button>
+      <button class="btn ghost" data-m="full">③ 手動存完整歷史</button>
+      <button class="btn ghost" data-m="server">④ previous_interaction_id</button>
+    </div>
+    <div class="row"><button class="btn" id="s3-next">▶ 下一回合</button><button class="btn ghost" id="s3-reset">重來</button><span id="s3-turn" style="color:var(--text-muted);font-size:.88rem"></span></div>
+    <div class="grid2">
+      <div class="panel chatlog" id="s3-log" style="max-height:330px"></div>
+      <div>
+        <div style="font-size:.85rem;font-weight:700;margin-bottom:4px">📦 這回合程式實際送出的內容</div>
+        <div class="panel mono" id="s3-payload" style="max-height:170px;overflow:auto">—</div>
+        <div style="font-size:.85rem;font-weight:700;margin:10px 0 4px">📊 每回合從你電腦送出的字數</div>
+        <svg viewBox="0 0 360 140" style="width:100%;height:auto;background:var(--bg-card);border-radius:12px;border:var(--card-border-width) solid var(--border-color)" id="s3-chart"></svg>
+      </div>
+    </div>
+    <div class="tip" id="s3-note" style="font-size:.9rem"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h3>③ 手動存完整歷史 <span class="badge">原理最清楚</span></h3><p>修正原本的寫法：使用者的話和 AI 的回答<b>都要存</b>，每次把整段歷史送出。缺點是對話越長、送出的字越多。</p></div>
+    <div class="card"><h3>④ previous_interaction_id <span class="badge">官方推薦</span></h3><p>伺服器幫你保存歷史，你只要記住上一回合的 <code class="inline">id</code>。注意：模型仍會讀取整段歷史（照樣計 input token，但可受惠於快取），只是你不用自己傳。</p></div>
+  </div>
+  <div class="code" data-code="c3a"></div>
+  <div class="code" data-code="c3b"></div>
+  <div class="card">
+    <h3>補充：經典 API 的聊天物件</h3>
+    <p>如果你用的是 <code class="inline">generate_content</code> 那套 API，SDK 有 <code class="inline">client.chats.create()</code>，它會在<b>你的電腦記憶體裡</b>自動維護歷史，寫法最短。</p>
+    <div class="code" data-code="c3c"></div>
+  </div>
+</section>
+
+<!-- ================= 第 4 章 ================= -->
+<section class="ch" id="ch4">
+  <div class="ch-title"><span class="no">CH.04</span><h2>Gemini SDK vs OpenAI 相容接口</h2></div>
+  <p class="lead">同一個 Gemini 模型，可以用兩套「說話方式」呼叫。Agent 範例用的是 OpenAI 那套，因為它是業界最通用的格式。</p>
+
+  <div class="grid2">
+    <div class="code" data-code="c4a"></div>
+    <div class="code" data-code="c4b"></div>
+  </div>
+
+  <div class="card">
+    <h3>📋 差異對照表</h3>
+    <div style="overflow:auto">
+    <table class="cmp">
+      <tr><th>項目</th><th>① Gemini 官方 SDK</th><th>② OpenAI 相容接口</th></tr>
+      <tr><td>安裝</td><td><code>pip install google-genai</code></td><td><code>pip install openai</code></td></tr>
+      <tr><td>匯入</td><td><code>from google import genai</code></td><td><code>from openai import OpenAI</code></td></tr>
+      <tr><td>建立客戶端</td><td><code>genai.Client(api_key=...)</code></td><td><code>OpenAI(base_url=..., api_key=...)</code><br>多一個 <code>base_url</code>，指向 Google 的相容網址</td></tr>
+      <tr><td>送出請求</td><td><code>client.interactions.create(model, input)</code></td><td><code>client.chat.completions.create(model, messages)</code></td></tr>
+      <tr><td>輸入格式</td><td><code>input</code> 可以直接放一個字串</td><td><code>messages</code> 必須是串列，每則訊息都是 <code>{"role":..., "content":...}</code></td></tr>
+      <tr><td>取出回答</td><td><code>r.output_text</code></td><td><code>r.choices[0].message.content</code></td></tr>
+      <tr><td>多輪對話</td><td><code>previous_interaction_id</code>，伺服器存歷史</td><td>自己維護 <code>messages</code> 串列，每次全部送出</td></tr>
+      <tr><td>工具呼叫</td><td>支援，Python 版還能自動執行函式</td><td>回傳 <code>tool_calls</code>，<b>自己</b>執行再用 <code>role:"tool"</code> 回報</td></tr>
+      <tr><td>最大優點</td><td>能用到 Gemini 最新、獨有的功能</td><td>改 <code>base_url</code> 和 <code>model</code> 就能換成 OpenAI、本機 Ollama 等，程式幾乎不用動</td></tr>
+    </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>❓ 這些是「保留字」嗎？有沒有固定的寫法？</h3>
+    <p>要分成四種，只有第一種是真正的 Python <b>保留字</b>（keyword）：</p>
+    <ul>
+      <li><b>Python 保留字</b>：<code class="inline">import from while True for in if not break</code> 等，語法本身的一部分，<b>不能拿來當變數名</b>。用 <code class="inline">import keyword; print(keyword.kwlist)</code> 可以列出全部。</li>
+      <li><b>函式庫／內建名稱</b>：<code class="inline">print input json.loads subprocess.run shell capture_output</code>，是 Python 或套件定好的名字，要照抄。</li>
+      <li><b>API 協定的固定鍵名</b>：<code class="inline">"role" "content" "tool_calls" "tool_call_id" "type" "function" "parameters"</code>，不是 Python 保留字，拼錯也<b>不會語法錯誤</b>，但伺服器會報錯或直接忽略，所以是「固定寫法」。</li>
+      <li><b>自訂名稱</b>：<code class="inline">apikey client MODEL messages msg run_shell cmd</code>，愛叫什麼都行，前後一致就好。</li>
+    </ul>
+  </div>
+
+  <div class="sim">
+    <span class="sim-tag">互動模擬：Agent 程式的每個字是哪一種？</span>
+    <div class="row legend" id="s4-legend">
+      <button class="c-kw" data-f="kw">🟣 Python 保留字</button>
+      <button class="c-lib" data-f="lib">🔵 函式庫／內建</button>
+      <button class="c-api" data-f="api">🟡 API 固定鍵名</button>
+      <button class="c-user" data-f="user">🟢 自訂名稱</button>
+      <button class="btn ghost" id="s4-all" style="padding:4px 12px">全部顯示</button>
+    </div>
+    <div class="grid2" style="grid-template-columns:1.6fr 1fr">
+      <div class="code"><div class="bar"><span>agent.py（點上面色塊篩選，滑過或點任一個字看說明）</span></div><pre class="cls" id="s4-code"></pre></div>
+      <div class="panel" id="s4-exp" style="position:sticky;top:90px;align-self:start">👈 把滑鼠移到程式碼上任何一個有底線的字。</div>
+    </div>
+    <div id="s4-count" style="font-size:.85rem;color:var(--text-muted)"></div>
+  </div>
+
+  <div class="card">
+    <h3>🧩 固定寫法一：messages 的四種 role</h3>
+    <table class="cmp">
+      <tr><th>role</th><th>誰說的</th><th>必要欄位</th></tr>
+      <tr><td><code>"system"</code></td><td>開發者給的角色設定，放最前面</td><td><code>content</code></td></tr>
+      <tr><td><code>"user"</code></td><td>使用者</td><td><code>content</code></td></tr>
+      <tr><td><code>"assistant"</code></td><td>模型的回答；要用工具時會帶 <code>tool_calls</code></td><td><code>content</code> 或 <code>tool_calls</code></td></tr>
+      <tr><td><code>"tool"</code></td><td>你執行工具後的結果</td><td><code>tool_call_id</code>（對應哪一個呼叫）＋ <code>content</code></td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>🧩 固定寫法二：工具說明書（JSON Schema）骨架</h3>
+    <p>照這個骨架填空就好，中文的部分可以自訂，其餘鍵名都是固定的。</p>
+    <div class="code" data-code="c4c"></div>
+  </div>
+</section>
+
+<!-- ================= 第 5 章 ================= -->
+<section class="ch" id="ch5">
+  <div class="ch-title"><span class="no">CH.05</span><h2>subprocess：讓 Python 執行終端機指令</h2></div>
+  <p class="lead">Agent 的「手」就是它。<code class="inline">subprocess.run()</code> 會開一個新的子行程執行指令，等它結束，再把結果交回來。</p>
+
+  <div class="card">
+    <h3>📖 subprocess.run() 常用參數</h3>
+    <table class="cmp">
+      <tr><th>參數</th><th>作用</th><th>不加會怎樣</th></tr>
+      <tr><td><code>args</code>（第一個參數）</td><td>要執行的指令，字串 <code>"ls -l"</code> 或串列 <code>["ls","-l"]</code></td><td>—</td></tr>
+      <tr><td><code>shell=True</code></td><td>交給 shell 解讀，可用 <code>|</code>、<code>&gt;</code>、<code>*</code>、<code>&amp;&amp;</code></td><td>字串指令會失敗，要改用串列；管線 <code>|</code> 不能用</td></tr>
+      <tr><td><code>capture_output=True</code></td><td>把輸出抓進 <code>out.stdout</code> / <code>out.stderr</code></td><td>直接印在畫面上，程式拿不到（值是 <code>None</code>）</td></tr>
+      <tr><td><code>text=True</code></td><td>輸出轉成字串 <code>str</code></td><td>拿到位元組 <code>b'...'</code>，中文會變成 <code>\xe4...</code></td></tr>
+      <tr><td><code>timeout=60</code></td><td>超過秒數就中止，丟出 <code>TimeoutExpired</code></td><td>指令卡住時程式會一直等</td></tr>
+      <tr><td><code>check=True</code></td><td>回傳碼不是 0 就丟出 <code>CalledProcessError</code></td><td>失敗也不會報錯，要自己看 <code>returncode</code></td></tr>
+    </table>
+  </div>
+
+  <div class="sim">
+    <span class="sim-tag">互動模擬：調參數，看結果怎麼變</span>
+    <div class="row">
+      <label style="font-weight:700">指令</label>
+      <select id="s5-cmd">
+        <option value="ls">ls -l</option>
+        <option value="py">python --version</option>
+        <option value="echo">echo 你好</option>
+        <option value="pipe">ls | wc -l（管線）</option>
+        <option value="bad">xyz（不存在的指令）</option>
+        <option value="sleep">sleep 5（很慢的指令）</option>
+      </select>
+    </div>
+    <div class="row" id="s5-sw">
+      <span class="sw on" data-k="shell"><i></i>shell=True</span>
+      <span class="sw on" data-k="cap"><i></i>capture_output=True</span>
+      <span class="sw on" data-k="text"><i></i>text=True</span>
+      <span class="sw" data-k="to"><i></i>timeout=2</span>
+    </div>
+    <div class="grid2">
+      <div>
+        <svg viewBox="0 0 420 200" style="width:100%;height:auto">
+          <path id="s5-f-in" class="flow on" d="M120,60 L240,60"/>
+          <path id="s5-f-out" class="flow" d="M300,95 C300,150 200,150 90,150"/>
+          <path id="s5-f-err" class="flow" d="M330,95 C330,175 180,185 90,178"/>
+          <path id="s5-f-scr" class="flow" d="M360,95 L360,150"/>
+          <rect class="svg-box on" x="10" y="35" width="110" height="50" rx="10"/><text class="svg-txt" x="65" y="60">🐍 Python</text>
+          <rect class="svg-box" id="s5-proc" x="240" y="35" width="160" height="60" rx="10"/><text class="svg-txt" x="320" y="58">⚙️ 子行程</text><text class="svg-sub" x="320" y="78" id="s5-proc-sub">/bin/sh -c "..."</text>
+          <rect class="svg-box" id="s5-var" x="10" y="135" width="80" height="55" rx="10"/><text class="svg-txt" x="50" y="155" style="font-size:12px">out 變數</text><text class="svg-sub" x="50" y="174">stdout/stderr</text>
+          <rect class="svg-box" id="s5-scr" x="320" y="150" width="90" height="42" rx="10"/><text class="svg-txt" x="365" y="171" style="font-size:12px">🖥️ 螢幕</text>
+          <text class="svg-sub" x="180" y="48">args</text>
+          <text class="svg-sub" x="215" y="136" fill="var(--accent-secondary)">stdout</text>
+          <text class="svg-sub" x="215" y="192">stderr</text>
+        </svg>
+      </div>
+      <div>
+        <div style="font-size:.85rem;font-weight:700">產生的程式碼</div>
+        <div class="panel mono" id="s5-code" style="margin-bottom:8px"></div>
+        <div style="font-size:.85rem;font-weight:700">執行結果</div>
+        <div class="panel mono" id="s5-res"></div>
+      </div>
+    </div>
+    <div class="tip" id="s5-note" style="font-size:.9rem"></div>
+  </div>
+
+  <div class="code" data-code="c5"></div>
+  <div class="tip">在 Colab 裡，<code class="inline">!ls</code> 是 Notebook 的快捷寫法，只能在儲存格裡用；<code class="inline">subprocess.run</code> 才是正規的 Python，可以把結果存進變數、交給 AI 處理。</div>
+</section>
+
+<!-- ================= 第 6 章 ================= -->
+<section class="ch" id="ch6">
+  <div class="ch-title"><span class="no">CH.06</span><h2>組合起來：極簡 AI Agent 🦞</h2></div>
+  <p class="lead"><b>Agent ＝ 大模型 ＋ 工具 ＋ 迴圈</b>。模型負責「想」，subprocess 負責「做」，迴圈讓它可以「做完再想、想完再做」，直到能直接回答為止。</p>
+
+  <div class="sim">
+    <span class="sim-tag">互動模擬：一步一步跑 Agent 迴圈</span>
+    <svg viewBox="0 0 900 290" style="width:100%;height:auto" id="s6-svg">
+      <path id="e-um" class="flow" d="M140,90 L200,90"/>
+      <path id="e-ml" class="flow" d="M320,90 L380,90"/>
+      <path id="e-ld" class="flow" d="M500,90 L560,90"/>
+      <path id="e-da" class="flow" d="M680,90 L740,90"/>
+      <path id="e-dt" class="flow" d="M620,130 L620,195"/>
+      <path id="e-tm" class="flow" d="M560,235 C380,250 270,220 260,125"/>
+      <g id="n-user"><rect class="svg-box" x="20" y="60" width="120" height="60" rx="12"/><text class="svg-txt" x="80" y="82">🙋 使用者</text><text class="svg-sub" x="80" y="103">input()</text></g>
+      <g id="n-msgs"><rect class="svg-box" x="200" y="60" width="120" height="60" rx="12"/><text class="svg-txt" x="260" y="82">📜 messages</text><text class="svg-sub" x="260" y="103">對話紀錄</text></g>
+      <g id="n-llm"><rect class="svg-box" x="380" y="60" width="120" height="60" rx="12"/><text class="svg-txt" x="440" y="82">🧠 Gemini</text><text class="svg-sub" x="440" y="103">completions.create</text></g>
+      <g id="n-dec"><polygon class="svg-box" points="620,50 680,90 620,130 560,90"/><text class="svg-txt" x="620" y="84" style="font-size:12px">tool_calls</text><text class="svg-sub" x="620" y="100">有嗎？</text></g>
+      <g id="n-ans"><rect class="svg-box" x="740" y="60" width="140" height="60" rx="12"/><text class="svg-txt" x="810" y="82">🦞 回答</text><text class="svg-sub" x="810" y="103">print + break</text></g>
+      <g id="n-tool"><rect class="svg-box" x="560" y="195" width="140" height="60" rx="12"/><text class="svg-txt" x="630" y="217">⚙️ run_shell</text><text class="svg-sub" x="630" y="238">subprocess.run</text></g>
+      <text class="svg-sub" x="710" y="78" fill="var(--accent-secondary)">沒有</text>
+      <text class="svg-sub" x="642" y="165">有</text>
+      <text class="svg-sub" x="380" y="262">工具結果 role:"tool" 寫回 messages，再問一次</text>
+      <circle id="s6-ring" cx="0" cy="0" r="40" fill="none" stroke="var(--accent-warn)" stroke-width="3" class="pulse" opacity="0"/>
+    </svg>
+    <div class="row">
+      <button class="btn ghost" id="s6-prev">◀ 上一步</button>
+      <button class="btn" id="s6-next">下一步 ▶</button>
+      <button class="btn ghost" id="s6-play">⏯ 自動播放</button>
+      <span id="s6-step" style="font-weight:700;color:var(--accent-primary)"></span>
+    </div>
+    <div class="panel" id="s6-desc" style="margin-bottom:10px"></div>
+    <div class="grid2">
+      <div><div style="font-size:.85rem;font-weight:700">📜 messages 目前內容</div><div class="panel mono" id="s6-msgs" style="max-height:260px;overflow:auto"></div></div>
+      <div><div style="font-size:.85rem;font-weight:700">🖥️ 畫面輸出</div><div class="panel mono" id="s6-con" style="background:var(--code-bg);color:var(--code-text);min-height:120px"></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>🔍 對照程式：兩層迴圈</h3>
+    <ul>
+      <li><b>外層 while</b>：一次等使用者輸入一句話（跟第 2 章一樣）。</li>
+      <li><b>內層 while</b>：Agent 迴圈。模型要用工具就執行，結果餵回去，直到它不再要求工具、直接回答，才 <code class="inline">break</code>。</li>
+      <li><code class="inline">messages.append(msg)</code> 把模型的回答（含 <code class="inline">tool_calls</code>）<b>原樣</b>存回去，下一次模型才知道自己剛剛要求了什麼；不要只取 <code class="inline">content</code>。</li>
+      <li><code class="inline">[-4000:]</code> 只保留輸出的最後 4000 字，避免 <code class="inline">ls -R /</code> 這種超長輸出塞爆模型。</li>
+    </ul>
+  </div>
+  <div class="code" data-code="c6"></div>
+
+  <div class="warn">⚠️ 原版會<b>直接執行模型給的任何指令</b>，包括 <code class="inline">rm -rf</code>。上課示範請用下面的安全版：執行前先問人、超時不會讓程式當掉、輸入 exit 可離開。</div>
+  <div class="code" data-code="c6b"></div>
+
+  <div class="card">
+    <h3>🎓 回顧整條路</h3>
+    <table class="cmp">
+      <tr><th>章</th><th>新增的東西</th><th>解決了什麼</th></tr>
+      <tr><td>1</td><td><code>client.interactions.create</code></td><td>能問一次</td></tr>
+      <tr><td>2</td><td><code>while True</code> ＋ <code>break</code></td><td>能一直問</td></tr>
+      <tr><td>3</td><td>歷史紀錄 / <code>previous_interaction_id</code></td><td>能記得前文</td></tr>
+      <tr><td>4</td><td>OpenAI 格式 <code>messages</code> ＋ <code>tools</code></td><td>能告訴模型「你有哪些工具」</td></tr>
+      <tr><td>5</td><td><code>subprocess.run</code></td><td>Python 能真的執行指令</td></tr>
+      <tr><td>6</td><td>內層 Agent 迴圈</td><td>模型能自己決定何時動手、何時回答</td></tr>
+    </table>
+  </div>
+</section>
+
+<div class="navbtns"><button class="btn ghost" id="prevCh">◀ 上一章</button><button class="btn" id="nextCh">下一章 ▶</button></div>
+</main>
+<footer>AI Agent 入門互動教學 · 版本 2026.11.23.A · 程式範例以 Google Colab 為執行環境</footer>
+
+<script>
+/* ===================== 程式碼範例 ===================== */
+const CODES = {
+c1:{t:"第一次對話（Interactions API）",s:`# 第 1 步：安裝官方 SDK（Colab 只需執行一次）
+!pip install -U google-genai
+
+# 第 2 步：第一次和 Gemini 對話
+from google import genai                 # 匯入 Google 官方 GenAI SDK
+from google.colab import userdata        # 讀取 Colab「密鑰」裡的 API Key
+
+apikey = userdata.get('GEMINI_API_KEY')  # 名稱要和密鑰面板設定的一致
+client = genai.Client(api_key=apikey)    # 建立客戶端，之後都靠它呼叫
+
+response = client.interactions.create(   # 送出一次請求 = 建立一個 Interaction
+    model="gemini-3.5-flash-lite",
+    input="用一句話解釋什麼是 AI"
+)
+print(response.output_text)              # 取出模型的文字回答`},
+c1b:{t:"另一種寫法：經典 generate_content（仍完整支援，可獨立執行）",s:`from google import genai                 # 這個儲存格可以單獨執行
+from google.colab import userdata
+
+client = genai.Client(api_key=userdata.get('GEMINI_API_KEY'))
+
+response = client.models.generate_content(
+    model="gemini-3.5-flash-lite",
+    contents="用一句話解釋什麼是 AI"     # 注意：這裡叫 contents，不是 input
+)
+print(response.text)                     # 這裡用 .text，不是 .output_text`},
+c2bug:{t:"原本的寫法（有問題）",s:`while True:
+  msg.append(input("\\n你😊:"))   # ❌ NameError：msg 從沒建立過
+  response = client.interactions.create(
+      model="gemini-3.5-flash-lite",
+      input=str(msg)              # ⚠️ 只存了使用者說的話，AI 的回答沒存
+  )
+  print("\\n🖥️:"+response.output_text)`},
+c2:{t:"連續聊天（每回合獨立）",s:`from google import genai
+from google.colab import userdata
+
+client = genai.Client(api_key=userdata.get('GEMINI_API_KEY'))
+MODEL = "gemini-3.5-flash-lite"
+
+while True:                                   # 無窮迴圈：一直聊下去
+    q = input("\\n你😊：")                      # 等待使用者輸入
+    if q.strip().lower() in ("exit", "quit", "bye"):
+        print("👋 掰掰！")
+        break                                 # 輸入 exit 就跳出迴圈
+    response = client.interactions.create(model=MODEL, input=q)
+    print("\\n🖥️：" + response.output_text)    # 每一回合都是全新的對話`},
+c3a:{t:"做法③ 手動存完整歷史（修正版）",s:`history = []                                   # 自己保存對話紀錄
+while True:
+    q = input("\\n你😊：")
+    if q == "exit":
+        break
+    history.append(f"使用者：{q}")
+    response = client.interactions.create(
+        model=MODEL,
+        input="\\n".join(history)               # 把整段歷史一起送出
+    )
+    answer = response.output_text
+    history.append(f"AI：{answer}")             # ✅ AI 的回答也要存！
+    print("\\n🖥️：" + answer)`},
+c3b:{t:"做法④ previous_interaction_id（官方推薦）",s:`prev_id = None                                  # 上一回合的 Interaction ID
+while True:
+    q = input("\\n你😊：")
+    if q == "exit":
+        break
+    kwargs = {"model": MODEL, "input": q}
+    if prev_id:                                 # 第二回合起，帶上上一回合的 ID
+        kwargs["previous_interaction_id"] = prev_id
+    response = client.interactions.create(**kwargs)
+    prev_id = response.id                       # 記住這回合的 ID，下回合接著用
+    print("\\n🖥️：" + response.output_text)`},
+c3c:{t:"經典 API：chats 聊天物件",s:`chat = client.chats.create(model=MODEL)         # SDK 在本機幫你維護歷史
+while True:
+    q = input("\\n你😊：")
+    if q == "exit":
+        break
+    response = chat.send_message(q)
+    print("\\n🖥️：" + response.text)`},
+c4a:{t:"① Gemini 官方 SDK",s:`from google import genai
+
+client = genai.Client(api_key=apikey)
+
+r = client.interactions.create(
+    model="gemini-3.5-flash-lite",
+    input="你好"
+)
+print(r.output_text)`},
+c4b:{t:"② OpenAI 相容接口（同一個模型）",s:`from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
+    api_key=apikey
+)
+r = client.chat.completions.create(
+    model="gemini-3.5-flash-lite",
+    messages=[
+        {"role": "system", "content": "你是親切的助教"},
+        {"role": "user", "content": "你好"}
+    ]
+)
+print(r.choices[0].message.content)`},
+c4c:{t:"tools 骨架（照著填空）",s:`tools = [{
+    "type": "function",                  # 固定：目前就是 "function"
+    "function": {
+        "name": "工具名稱",               # 自訂：模型會用這個名字呼叫
+        "description": "這個工具做什麼",    # 自訂：寫清楚，模型才知道何時用
+        "parameters": {                  # 固定：JSON Schema 格式
+            "type": "object",
+            "properties": {
+                "參數名": {"type": "string", "description": "參數說明"}
+            },
+            "required": ["參數名"]        # 哪些參數一定要給
+        }
+    }
+}]`},
+c5:{t:"subprocess 三種常見用法",s:`import subprocess
+
+# ① 最常用：字串 + shell=True（可用管線 |、萬用字元 *）
+out = subprocess.run("ls -l | head -5", shell=True,
+                     capture_output=True, text=True, timeout=10)
+print(out.returncode)   # 0 代表成功，非 0 代表出錯
+print(out.stdout)       # 標準輸出（正常結果）
+print(out.stderr)       # 標準錯誤（錯誤訊息）
+
+# ② 較安全：用串列、不經過 shell（參數不會被 shell 解讀）
+out = subprocess.run(["python", "--version"], capture_output=True, text=True)
+print(out.stdout)
+
+# ③ 失敗就丟例外：check=True
+try:
+    subprocess.run(["ls", "不存在的資料夾"], check=True,
+                   capture_output=True, text=True)
+except subprocess.CalledProcessError as e:
+    print("指令失敗，回傳碼", e.returncode, e.stderr)`},
+c6:{t:"agent.py（原版）",s:`# 極簡「小龍蝦」Agent：大模型 + 工具 + 迴圈
+# pip install openai ；透過 Gemini 的 OpenAI 相容接口呼叫
+import json, subprocess
+from openai import OpenAI
+from google.colab import userdata
+apikey = userdata.get('GEMINI_API_KEY')
+
+client = OpenAI(base_url="https://generativelanguage.googleapis.com/v1beta/openai/", api_key=apikey)
+MODEL = "gemini-3.5-flash-lite"
+tools = [{"type": "function", "function": {
+    "name": "run_shell", "description": "在電腦上執行一條 shell 指令並回傳輸出",
+    "parameters": {"type": "object", "properties": {"cmd": {"type": "string"}}, "required": ["cmd"]}}}]
+messages = [{"role": "system", "content": "你是能操作電腦的助理，需要時呼叫 run_shell。"}]
+
+while True:
+    messages.append({"role": "user", "content": input("你：")})
+    while True:  # Agent 迴圈：模型想用工具就執行，結果餵回去，直到它直接回答
+        msg = client.chat.completions.create(model=MODEL, messages=messages, tools=tools).choices[0].message
+        messages.append(msg)
+        if not msg.tool_calls:
+            print("龍蝦：", msg.content); break
+        for call in msg.tool_calls:
+            cmd = json.loads(call.function.arguments)["cmd"]
+            print("  [執行]", cmd)  # 實際使用請加上人工確認，避免危險指令
+            out = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=60)
+            messages.append({"role": "tool", "tool_call_id": call.id, "content": (out.stdout + out.stderr)[-4000:]})`},
+c6b:{t:"agent_safe.py（教學安全版）",s:`import json, subprocess
+from openai import OpenAI
+from google.colab import userdata
+
+client = OpenAI(
+    base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
+    api_key=userdata.get('GEMINI_API_KEY')
+)
+MODEL = "gemini-3.5-flash-lite"
+
+# 工具說明書：告訴模型「你有一個叫 run_shell 的工具」
+tools = [{"type": "function", "function": {
+    "name": "run_shell",
+    "description": "在電腦上執行一條 shell 指令並回傳輸出",
+    "parameters": {
+        "type": "object",
+        "properties": {"cmd": {"type": "string", "description": "要執行的指令"}},
+        "required": ["cmd"]
+    }
+}}]
+messages = [{"role": "system", "content": "你是能操作電腦的助理，需要時呼叫 run_shell。"}]
+
+
+def run_shell(cmd):
+    """執行指令前先問人；失敗或超時都回傳文字，不讓程式當掉"""
+    ok = input(f"  ⚠️ 要執行「{cmd}」嗎？(y/n) ")
+    if ok.strip().lower() != "y":
+        return "使用者拒絕執行這個指令"
+    try:
+        out = subprocess.run(cmd, shell=True, capture_output=True,
+                             text=True, timeout=60)
+        return (out.stdout + out.stderr)[-4000:] or "(沒有輸出)"
+    except subprocess.TimeoutExpired:
+        return "指令超過 60 秒，已中止"
+
+
+while True:                                   # 外層：一次一句使用者輸入
+    q = input("\\n你：")
+    if q.strip().lower() == "exit":
+        break
+    messages.append({"role": "user", "content": q})
+
+    while True:                               # 內層：Agent 迴圈
+        msg = client.chat.completions.create(
+            model=MODEL, messages=messages, tools=tools
+        ).choices[0].message
+        messages.append(msg)                  # 模型回覆原樣存回對話紀錄
+
+        if not msg.tool_calls:                # 不用工具了 → 直接回答
+            print("🦞 龍蝦：", msg.content)
+            break
+
+        for call in msg.tool_calls:           # 模型要用工具 → 幫它執行
+            cmd = json.loads(call.function.arguments)["cmd"]
+            print("  [執行]", cmd)
+            result = run_shell(cmd)
+            messages.append({"role": "tool", "tool_call_id": call.id,
+                             "content": result})`}
+};
+
+/* ===================== 語法上色 ===================== */
+const PY_KW=["False","None","True","and","as","assert","async","await","break","class","continue","def","del","elif","else","except","finally","for","from","global","if","import","in","is","lambda","nonlocal","not","or","pass","raise","return","try","while","with","yield"];
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function hl(src){
+  const re=/(#[^\n]*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|\b([A-Za-z_]\w*)\b(\s*\()?|\b(\d+)\b/g;
+  let out="",last=0,m;
+  while((m=re.exec(src))){
+    out+=esc(src.slice(last,m.index));
+    if(m[1]) out+=`<span class="t-com">${esc(m[1])}</span>`;
+    else if(m[2]) out+=`<span class="t-str">${esc(m[2])}</span>`;
+    else if(m[3]){
+      if(PY_KW.includes(m[3])) out+=`<span class="t-kw">${m[3]}</span>`+(m[4]?esc(m[4]):"");
+      else if(m[4]) out+=`<span class="t-fn">${m[3]}</span>`+esc(m[4]);
+      else out+=m[3];
+    } else if(m[5]) out+=`<span class="t-num">${m[5]}</span>`;
+    last=re.lastIndex;
+  }
+  return out+esc(src.slice(last));
+}
+/* 複製到剪貼簿（失敗時用備援方式） */
+function copyText(txt,btn){
+  const done=()=>{btn.textContent="✅ 已複製！";btn.classList.add("ok");setTimeout(()=>{btn.textContent="📋 複製";btn.classList.remove("ok")},1600)};
+  const fallback=()=>{const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done()}catch(e){btn.textContent="請手動選取複製"}ta.remove()};
+  try{navigator.clipboard.writeText(txt).then(done,fallback)}catch(e){fallback()}
+}
+/* 把程式碼渲染進區塊（換模型時會重新呼叫） */
+function renderCodeBox(box){
+  const c=CODES[box.dataset.code];
+  box.innerHTML=`<div class="bar"><span>🐍 ${c.t}</span><button class="copy">📋 複製</button></div><pre>${hl(c.s)}</pre>`;
+  box.querySelector(".copy").onclick=e=>copyText(c.s,e.currentTarget);
+}
+document.querySelectorAll(".code[data-code]").forEach(renderCodeBox);
+
+/* ===================== CH1：模型家族地圖 ===================== */
+// st：stable 穩定 / new 新推出 / preview 預覽 / deprecated 已棄用 / none 未標示；chat：可用於文字聊天範例
+const ST={stable:["穩定","#10B981"],new:["新推出","#3B82F6"],preview:["預覽","#EAB308"],deprecated:["已棄用","#F97316"],none:["未標示","#94A3B8"]};
+const FAM=[
+  {k:"g4",n:"Gemini 4",e:"🌟",d:"最新世代，輸入支援文字、圖片、音訊、影片、PDF。官方入門範例用 Hydrogen。",m:[
+    ["gemini-4-hydrogen","none","速度與效率兼顧，官方建議的預設模型",1],["gemini-4-carbon","none","推理能力最強",1],["gemini-4-neon","none","前沿智慧，完成任務快",1],["gemini-4-argon","none","每回合 token 花費比 Carbon 少",1]]},
+  {k:"pro",n:"Pro",e:"🎓",d:"重推理的 Pro 系列。",m:[
+    ["gemini-3.1-pro-preview","none","只列在全部模型表中",1],["gemini-2.5-pro","deprecated","僅限既有使用者；2026/12/1 起導向 gemini-3.8-flash",1]]},
+  {k:"flash",n:"Flash",e:"⚡",d:"速度與能力平衡，適合 Agent 與一般應用。",m:[
+    ["gemini-3.8-flash","stable","軟體工程、Agent、企業工作流程",1],["gemini-3.6-flash","stable","速度與多模態能力平衡",1],["gemini-3-flash-preview","preview","預覽版",1],["gemini-2.5-flash","deprecated","2026/12/1 起導向 gemini-3.5-flash-lite",1]]},
+  {k:"lite",n:"Flash-Lite",e:"🪶",d:"最快、最便宜，課堂練習首選（本教學使用）。",m:[
+    ["gemini-3.5-flash-lite","stable","3.5 系列最快、最省錢（本教學預設）",1],["gemini-3.1-flash-lite","stable","穩定長期版本",1],["gemini-2.5-flash-lite","none","仍提供服務，但不建議新專案使用",1]]},
+  {k:"img",n:"圖像生成",e:"🎨",d:"Nano Banana 系列：文字＋圖片輸入，輸出圖片。不能用在文字聊天範例。",m:[
+    ["gemini-nano-banana-2.1","new","圖片生成與編輯",0],["gemini-3.1-flash-image","stable","Nano Banana 2：大量出圖",0],["gemini-3.1-flash-lite-image","stable","Nano Banana 2 Lite：最便宜",0],["gemini-3-pro-image","stable","Nano Banana Pro：4K 品質",0],["gemini-2.5-flash-image","none","Nano Banana 初代",0]]},
+  {k:"audio",n:"語音 / Live",e:"🎙️",d:"即時語音對話、文字轉語音、語音轉文字、即時翻譯。",m:[
+    ["gemini-3.8-live","new","低延遲語音 Agent 預設",0],["gemini-3.8-live-extended-thinking","new","需要更多推理的語音 Agent",0],["gemini-3.8-flash-tts","new","旗艦文字轉語音",0],["gemini-3.8-flash-lite-tts","new","低成本文字轉語音",0],["gemini-3.5-transcribe","stable","語音轉文字（另有 -live 版）",0],["gemini-3.5-live-translate-preview","preview","即時口譯，70+ 種語言",0]]},
+  {k:"media",n:"影片 / 音樂",e:"🎬",d:"生成影片、互動世界與音樂。",m:[
+    ["gemini-omni-1.2-flash","new","生成與編輯 15 秒內影片",0],["genie-4","new","即時互動世界",0],["lyria-3.5","none","旗艦音樂模型，完整歌曲",0],["lyria-3-clip-preview","none","30 秒內短曲",0],["lyria-realtime-exp","none","實驗性串流音樂",0]]},
+  {k:"agent",n:"Agent / 研究",e:"🤖",d:"Google 託管的 Agent：會自己多步驟研究或在沙盒中操作。",m:[
+    ["deep-research-preview-04-2026","none","多步驟、附引用的研究報告",0],["deep-research-max-preview-04-2026","none","最完整的研究模式",0],["antigravity-preview-09-2026","none","在隔離 Linux 沙盒中執行的託管 Agent",0]]},
+  {k:"emb",n:"嵌入 / 特殊",e:"🧩",d:"向量嵌入（做 RAG 用）、決策、機器人。",m:[
+    ["gemini-embedding-2","none","多模態統一嵌入（文字、圖、影、音、PDF）",0],["gemini-embedding-001","none","高維度文字嵌入",0],["gemini-decision-1","none","是非、選擇、評分決策（Decisions API）",0],["gemini-robotics-er-2-preview","none","機器人具身推理",0]]}
+];
+let curModel="gemini-3.5-flash-lite",mmSel=null;
+function mmBuild(){
+  const svg=document.getElementById("mm-svg"),cx=280,cy=175;let h="";
+  FAM.forEach((f,i)=>{const a=-Math.PI/2+i*2*Math.PI/FAM.length;f.x=cx+205*Math.cos(a);f.y=cy+138*Math.sin(a);
+    h+=`<path id="mm-e-${f.k}" class="flow" d="M${cx},${cy} L${f.x.toFixed(1)},${f.y.toFixed(1)}"/>`;});
+  h+=`<circle cx="${cx}" cy="${cy}" r="50" fill="var(--accent-primary)" opacity=".18" class="pulse"/>
+      <circle cx="${cx}" cy="${cy}" r="48" fill="var(--accent-primary)" class="breathe"/>
+      <text x="${cx}" y="${cy-8}" text-anchor="middle" dominant-baseline="central" font-weight="900" font-size="15" fill="var(--on-accent)">Gemini API</text>
+      <text x="${cx}" y="${cy+13}" text-anchor="middle" dominant-baseline="central" font-size="10" fill="var(--on-accent)" id="mm-cur">${curModel}</text>`;
+  FAM.forEach(f=>{
+    const dot=[...new Set(f.m.map(m=>m[1]))].map((s,j)=>`<circle cx="${(f.x-14+j*10).toFixed(1)}" cy="${(f.y+24).toFixed(1)}" r="3.5" fill="${ST[s][1]}"/>`).join("");
+    h+=`<g class="rm-node" id="mm-n-${f.k}" style="cursor:pointer">
+      <circle class="ring" cx="${f.x}" cy="${f.y}" r="32"/>
+      <circle class="core" cx="${f.x}" cy="${f.y}" r="32"/>
+      <text x="${f.x}" y="${f.y-7}" text-anchor="middle" dominant-baseline="central" font-size="17">${f.e}</text>
+      <text x="${f.x}" y="${f.y+11}" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="700" fill="var(--text-main)">${f.n}</text>${dot}</g>`;});
+  // 官方文件連結（SVG 內可點擊）
+  const L=[["📘 官方入門文件 get-started","https://aistudio.google.com/docs/get-started",20],["📗 官方模型清單 models","https://aistudio.google.com/docs/models",290]];
+  L.forEach(l=>{h+=`<a href="${l[1]}" target="_blank" rel="noopener"><rect x="${l[2]}" y="352" width="250" height="38" rx="12" fill="var(--bg-card)" stroke="var(--accent-secondary)" stroke-width="2"/><text x="${l[2]+125}" y="371" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="700" fill="var(--accent-secondary)">${l[0]} ↗</text></a>`;});
+  svg.innerHTML=h;
+  FAM.forEach(f=>document.getElementById("mm-n-"+f.k).onclick=()=>mmPick(f.k));
+}
+function mmPick(k){
+  mmSel=k;const f=FAM.find(x=>x.k===k);
+  FAM.forEach(x=>{document.getElementById("mm-n-"+x.k).classList.toggle("active",x.k===k);document.getElementById("mm-e-"+x.k).setAttribute("class","flow"+(x.k===k?" on":""));});
+  const rows=f.m.map(m=>`<div style="border-bottom:1px solid var(--border-color);padding:7px 0">
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="width:9px;height:9px;border-radius:50%;background:${ST[m[1]][1]};display:inline-block"></span>
+    <code class="inline" style="font-size:.82rem">${m[0]}</code><span style="font-size:.72rem;color:${ST[m[1]][1]};font-weight:700">${ST[m[1]][0]}</span>
+    ${m[0]===curModel?'<span class="badge">使用中</span>':''}</div>
+    <div style="font-size:.82rem;color:var(--text-muted);margin:2px 0 4px 15px">${m[2]}</div>
+    <div style="margin-left:15px;display:flex;gap:6px"><button class="copy mm-copy" data-id="${m[0]}" style="color:var(--text-main);border-color:var(--border-color)">📋 複製 ID</button>
+    ${m[3]&&m[1]!=="deprecated"?`<button class="copy mm-use" data-id="${m[0]}" style="color:var(--accent-primary);border-color:var(--accent-primary)">⤵ 套用到範例</button>`:(m[3]?'<span style="font-size:.75rem;color:#F97316">已棄用，不建議套用</span>':'<span style="font-size:.75rem;color:var(--text-muted)">非文字聊天模型</span>')}</div></div>`).join("");
+  document.getElementById("mm-panel").innerHTML=`<div style="font-weight:900;font-size:1.05rem">${f.e} ${f.n}</div><div style="font-size:.85rem;color:var(--text-muted);margin-bottom:6px">${f.d}</div>${rows}`;
+  document.querySelectorAll(".mm-copy").forEach(b=>b.onclick=()=>copyText(b.dataset.id,b));
+  document.querySelectorAll(".mm-use").forEach(b=>b.onclick=()=>mmUse(b.dataset.id));
+}
+/* 把第 1 章範例程式裡的模型名稱換掉 */
+function mmUse(id){
+  ["c1","c1b"].forEach(k=>{CODES[k].s=CODES[k].s.split(curModel).join(id);});
+  curModel=id;document.getElementById("mm-cur").textContent=id;
+  document.querySelectorAll('#ch1 .code[data-code="c1"],#ch1 .code[data-code="c1b"]').forEach(renderCodeBox);
+  mmPick(mmSel);
+  const box=document.querySelector('#ch1 .code[data-code="c1"]');box.scrollIntoView({behavior:"smooth",block:"center"});
+  box.style.outline="3px solid var(--accent-warn)";setTimeout(()=>box.style.outline="",1500);
+}
+mmBuild();mmPick("lite");
+
+/* ===================== 章節切換與路線圖 ===================== */
+const CH=[["首次對話","CH1"],["連續聊天","CH2"],["上下文連貫","CH3"],["SDK vs OpenAI","CH4"],["subprocess","CH5"],["AI Agent","CH6"]];
+const rm=document.getElementById("roadmap"),tabs=document.getElementById("tabs");
+const NS="http://www.w3.org/2000/svg";
+let cur=1;const visited=new Set([1]);
+CH.forEach((c,i)=>{
+  const x=80+i*160;
+  if(i<CH.length-1){const l=document.createElementNS(NS,"path");l.setAttribute("d",`M${x+32},45 L${x+128},45`);l.setAttribute("class","rm-line");l.id="rl"+(i+1);rm.appendChild(l);}
+  const g=document.createElementNS(NS,"g");g.setAttribute("class","rm-node");g.id="rn"+(i+1);
+  g.innerHTML=`<circle class="ring" cx="${x}" cy="45" r="28"/><circle class="core" cx="${x}" cy="45" r="28"/><text class="num" x="${x}" y="45">${i+1}</text><text class="lbl" x="${x}" y="98">${c[0]}</text>`;
+  g.onclick=()=>go(i+1);rm.appendChild(g);
+  const b=document.createElement("button");b.className="tab";b.textContent=`${i+1}. ${c[0]}`;b.onclick=()=>go(i+1);tabs.appendChild(b);
+});
+function go(n,noScroll){
+  cur=n;visited.add(n);
+  document.querySelectorAll("section.ch").forEach((s,i)=>s.classList.toggle("show",i+1===n));
+  [...tabs.children].forEach((b,i)=>b.classList.toggle("active",i+1===n));
+  CH.forEach((c,i)=>{
+    const g=document.getElementById("rn"+(i+1));
+    g.classList.toggle("active",i+1===n);g.classList.toggle("visited",visited.has(i+1));
+    const l=document.getElementById("rl"+(i+1));if(l)l.classList.toggle("done",i+1<n);
+  });
+  document.getElementById("whereTxt").textContent=`目前瀏覽：第 ${n} 章 · ${CH[n-1][0]}`;
+  document.getElementById("prevCh").style.visibility=n>1?"visible":"hidden";
+  document.getElementById("nextCh").textContent=n<6?`下一章：${CH[n]?CH[n][0]:""} ▶`:"🎉 完成";
+  try{if(location.hash!=="#ch"+n)history.replaceState(null,"","#ch"+n)}catch(e){}
+  if(!noScroll)window.scrollTo({top:0,behavior:"smooth"});
+}
+document.getElementById("prevCh").onclick=()=>cur>1&&go(cur-1);
+document.getElementById("nextCh").onclick=()=>cur<6&&go(cur+1);
+
+/* ===================== 主題切換 ===================== */
+function setTheme(t){document.documentElement.setAttribute("data-theme",t);document.querySelectorAll("#themes button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));try{localStorage.setItem("agent-theme",t)}catch(e){}}
+document.querySelectorAll("#themes button").forEach(b=>b.onclick=()=>setTheme(b.dataset.t));
+let saved="day";try{saved=localStorage.getItem("agent-theme")||"day"}catch(e){}
+setTheme(saved);
+
+/* ===================== CH1：請求來回 ===================== */
+const s1Fields={
+  id:"這次 Interaction 的編號。第 3 章會把它當成 previous_interaction_id，讓下一回合接上這一回合。",
+  model:"用的是哪個模型，就是你傳進去的 model。",
+  status:"completed 代表完成。長時間任務（背景執行）可能先是其他狀態。",
+  outputs:"完整的輸出串列，可能包含文字、圖片、工具呼叫等多個部分。",
+  output_text:"SDK 提供的便利屬性：直接把最後的文字答案取出來，初學最常用。",
+  usage:"這次用了多少 token（輸入＋輸出），也就是計費的依據。"
+};
+function s1Render(){
+  const o=document.getElementById("s1-obj");
+  const k=n=>`<a href="#" data-f="${n}" style="font-weight:700;text-decoration:none">${n}</a>`;
+  o.innerHTML=`Interaction(\n  ${k("id")}="v1_ChdhYm...",\n  ${k("model")}="gemini-3.5-flash-lite",\n  ${k("status")}="completed",\n  ${k("outputs")}=[ {type:"text", text:"AI 是讓電腦從資料中學習規律、做出判斷的技術。"} ],\n  ${k("usage")}={total_tokens: 42, ...}\n)\n\nresponse.${k("output_text")}\n→ "AI 是讓電腦從資料中學習規律、做出判斷的技術。"`;
+  o.querySelectorAll("a").forEach(a=>a.onclick=e=>{e.preventDefault();document.getElementById("s1-exp").innerHTML=`<b>${a.dataset.f}</b><br>${s1Fields[a.dataset.f]}`;});
+}
+document.getElementById("s1-run").onclick=()=>{
+  const p=document.getElementById("s1-pkt"),go=document.getElementById("s1-go"),bk=document.getElementById("s1-back");
+  document.getElementById("s1-obj").textContent="⏳ 等待回應中…";
+  go.classList.add("on");bk.classList.remove("on");p.setAttribute("opacity",1);
+  let t=0;const step=()=>{t+=0.025;
+    if(t<=1){p.setAttribute("cx",180+400*t);p.setAttribute("cy",70);document.getElementById("s1-srv").classList.toggle("on",t>0.9);}
+    else if(t<=2){go.classList.remove("on");bk.classList.add("on");p.setAttribute("cx",580-400*(t-1));p.setAttribute("cy",110);}
+    if(t<2)requestAnimationFrame(step);else{p.setAttribute("opacity",0);bk.classList.remove("on");document.getElementById("s1-srv").classList.remove("on");s1Render();}
+  };requestAnimationFrame(step);
+};
+
+/* ===================== CH2：while 迴圈 ===================== */
+const s2pos=[[200,40],[282,182],[118,182]];let s2n=0,s2busy=false,s2exit=false;
+function s2light(i){[0,1,2].forEach(j=>document.querySelector(`#s2-n${j} circle`).classList.toggle("on",j===i));const d=document.getElementById("s2-dot");d.setAttribute("cx",s2pos[i][0]);d.setAttribute("cy",s2pos[i][1]);}
+function s2reply(q){
+  if(/你好|hi|hello/i.test(q))return"你好！有什麼可以幫你的嗎？";
+  if(/天氣/.test(q))return"我沒辦法查即時天氣（我還沒有工具，第 6 章就會有了）。";
+  if(/剛剛|上一句|我叫什麼|名字/.test(q))return"抱歉，我不知道。每一次呼叫對我來說都是第一次見面 😅";
+  return`（模擬回覆）你說的是「${q}」，我來回答看看…`;
+}
+function s2add(cls,t){const l=document.getElementById("s2-log");const d=document.createElement("div");d.className="bubble "+cls;d.textContent=t;l.appendChild(d);l.scrollTop=l.scrollHeight;}
+function s2send(){
+  if(s2busy||s2exit)return;const inp=document.getElementById("s2-in");const q=inp.value.trim();if(!q)return;inp.value="";
+  s2busy=true;s2add("u",q);s2light(0);
+  if(["exit","quit","bye"].includes(q.toLowerCase())){
+    setTimeout(()=>{document.getElementById("s2-exit").setAttribute("opacity",1);document.getElementById("s2-state").textContent="已 break，迴圈結束";s2add("s","👋 掰掰！程式往下執行，不再等待輸入");s2exit=true;s2busy=false;document.querySelector("#s2-n0 circle").classList.remove("on");},500);return;}
+  s2n++;document.getElementById("s2-count").textContent=`第 ${s2n} 圈`;
+  setTimeout(()=>{s2light(1);document.getElementById("s2-state").textContent="呼叫 API 中…"},500);
+  setTimeout(()=>{s2light(2);s2add("a",s2reply(q));document.getElementById("s2-state").textContent="印出回答"},1300);
+  setTimeout(()=>{s2light(0);document.getElementById("s2-state").textContent="回到 input() 等待";s2busy=false;},2000);
+}
+document.getElementById("s2-send").onclick=s2send;
+document.getElementById("s2-in").addEventListener("keydown",e=>{if(e.key==="Enter")s2send()});
+document.getElementById("s2-reset").onclick=()=>{s2n=0;s2exit=false;s2busy=false;document.getElementById("s2-log").innerHTML='<div class="bubble s">輸入一句話試試，輸入 exit 會跳出迴圈</div>';document.getElementById("s2-count").textContent="第 0 圈";document.getElementById("s2-state").textContent="while True";document.getElementById("s2-exit").setAttribute("opacity",0);s2light(0);};
+s2light(0);
+
+/* ===================== CH3：記憶模擬 ===================== */
+const T3=["我叫小明，家裡養了 2 隻狗。","那我家的狗總共有幾隻腳掌？","我叫什麼名字？","把你上一句回答再說一次。"];
+const A3={
+  full:["你好小明！兩隻狗狗一定很熱鬧 🐶","2 隻狗 × 4 = 8 隻腳掌。","你叫小明。","我上一句說：「你叫小明。」"],
+  none:["你好小明！兩隻狗狗一定很熱鬧 🐶","我不知道你家養了幾隻狗耶，可以告訴我嗎？","我不知道你的名字。","這是我們的第一句對話，我沒有上一句回答。"],
+  useronly:["你好小明！兩隻狗狗一定很熱鬧 🐶","2 隻狗 × 4 = 8 隻腳掌。","你叫小明。","我只看得到你說過的話，看不到我自己之前回答了什麼…"]
+};A3.server=A3.full;
+const BAD3={none:[0,1,1,1],useronly:[0,0,0,1],full:[0,0,0,0],server:[0,0,0,0]};
+const NOTE3={
+  none:"① 每回合只送出當下這一句，模型完全沒有前文：第 2、3、4 題全答不出來。",
+  useronly:"② 你的原始寫法（補上 msg = [] 之後）：模型看得到你說過的話，所以知道名字和狗；但看不到自己說過什麼，第 4 題就破功。送出的字數也一直變多。",
+  full:"③ 使用者和 AI 的話都存進 history，模型完整掌握前文，全部答對。代價是每回合送出的內容越來越長。",
+  server:"④ 每回合只送出新的一句＋上一回合的 id，歷史由伺服器保存，全部答對，你的程式最省事。"
+};
+let s3m="full",s3t=0;const s3len=[];
+function s3payload(m,t){
+  const q=T3[t];
+  if(m==="none")return`input="${q}"`;
+  if(m==="server")return`input="${q}"`+(t>0?`,\nprevious_interaction_id="v1_turn${t}"`:"");
+  if(m==="useronly")return`input=str(${JSON.stringify(T3.slice(0,t+1)).replace(/","/g,"', '").replace('["',"['").replace('"]',"']")})`;
+  let h=[];for(let i=0;i<=t;i++){h.push("使用者："+T3[i]);if(i<t)h.push("AI："+A3.full[i]);}
+  return`input="""\n${h.join("\n")}\n"""`;
+}
+function s3draw(){
+  const svg=document.getElementById("s3-chart");const max=230;let h="";
+  for(let i=0;i<4;i++){const x=40+i*80;const v=s3len[i];
+    h+=`<text x="${x+25}" y="130" text-anchor="middle" font-size="11" fill="var(--text-muted)">第${i+1}回</text>`;
+    if(v!=null){const bh=Math.max(4,v/max*95);h+=`<rect x="${x}" y="${115-bh}" width="50" height="${bh}" rx="6" fill="var(--accent-${s3m==="server"||s3m==="none"?"secondary":"primary"})" ${i===s3t-1?'class="breathe"':''}/><text x="${x+25}" y="${110-bh}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text-main)">${v}</text>`;}
+  }
+  svg.innerHTML=h;
+}
+function s3reset(){s3t=0;s3len.length=0;document.getElementById("s3-log").innerHTML='<div class="bubble s">按「下一回合」開始，共 4 回合</div>';document.getElementById("s3-payload").textContent="—";document.getElementById("s3-turn").textContent="";s3draw();
+  document.querySelectorAll("#s3-modes button").forEach(b=>b.classList.toggle("sel",b.dataset.m===s3m));document.getElementById("s3-note").textContent=NOTE3[s3m];}
+function s3next(){
+  if(s3t>=4)return;const l=document.getElementById("s3-log");
+  if(s3t===0)l.innerHTML="";
+  const p=s3payload(s3m,s3t);s3len[s3t]=p.length;
+  const u=document.createElement("div");u.className="bubble u";u.textContent=T3[s3t];l.appendChild(u);
+  const a=document.createElement("div");a.className="bubble a"+(BAD3[s3m][s3t]?" bad":"");a.textContent=(BAD3[s3m][s3t]?"❌ ":"✅ ")+A3[s3m][s3t];l.appendChild(a);
+  l.scrollTop=l.scrollHeight;
+  document.getElementById("s3-payload").textContent=`client.interactions.create(\n  model=MODEL,\n  ${p.replace(/\n/g,"\n  ")}\n)`;
+  s3t++;document.getElementById("s3-turn").textContent=`第 ${s3t} / 4 回合`;s3draw();
+}
+document.querySelectorAll("#s3-modes button").forEach(b=>b.onclick=()=>{s3m=b.dataset.m;s3reset();});
+document.getElementById("s3-next").onclick=s3next;document.getElementById("s3-reset").onclick=s3reset;
+s3reset();
+
+/* ===================== CH4：保留字分類器 ===================== */
+const CAT_NAME={kw:"🟣 Python 保留字",lib:"🔵 函式庫／內建名稱",api:"🟡 API 協定固定鍵名",user:"🟢 自訂名稱／自訂內容"};
+const CAT_DEF={kw:"Python 語法的一部分，不能拿來當變數名稱。",lib:"Python 內建或套件定好的名字，必須照抄。",api:"OpenAI 相容格式規定的名稱，拼錯不會語法錯誤，但 API 會報錯或忽略。",user:"你自己取的名字或自己寫的內容，可以任意更改（前後一致即可）。"};
+const LIB=new Set(["json","subprocess","openai","google","colab","userdata","get","print","input","loads","run","shell","capture_output","text","timeout","stdout","stderr","append","OpenAI"]);
+const API=new Set(["base_url","api_key","chat","completions","create","model","messages","tools","choices","message","tool_calls","function","arguments","id","content","role","tool_call_id"]);
+const USERS=new Set(["apikey","client","MODEL","tools","messages","msg","call","cmd","out"]);
+const API_STR=new Set(["role","content","system","user","assistant","tool","type","function","name","description","parameters","object","properties","string","required","tool_call_id"]);
+const EXPL={
+  import:"匯入模組。",from:"從某個套件中匯入特定名稱。",while:"迴圈：條件成立就一直執行。",True:"布林值「真」，while True 就是無窮迴圈。",if:"條件判斷。",not:"邏輯「否」。not msg.tool_calls 意思是「沒有工具呼叫」。",break:"跳出最近的一層迴圈，這裡是跳出內層 Agent 迴圈。",for:"逐一取出串列裡的元素。",in:"搭配 for 使用：for 變數 in 串列。",
+  json:"標準函式庫，處理 JSON 字串。",subprocess:"標準函式庫，執行外部指令（第 5 章）。",openai:"OpenAI 官方 Python 套件（需 pip install openai）。",OpenAI:"openai 套件裡的客戶端類別，名稱固定。",google:"Google 的套件命名空間。",colab:"google.colab：Colab 專用模組。",userdata:"讀取 Colab 密鑰的物件。",get:"userdata.get(名稱)：讀出某個密鑰的值。",print:"內建函式：印出文字。",input:"內建函式：等待鍵盤輸入，回傳字串。",loads:"json.loads：把 JSON 字串轉成 Python dict。模型給的參數是字串，要先轉。",run:"subprocess.run：執行指令並等待結束。",shell:"shell=True：交給 shell 解讀指令字串。",capture_output:"把輸出抓進變數。",text:"輸出轉為字串而非位元組。",timeout:"最多等幾秒。",stdout:"標準輸出（正常結果）。",stderr:"標準錯誤（錯誤訊息）。",append:"串列方法：在尾端加一個元素。",
+  base_url:"OpenAI() 的參數：API 伺服器網址。換成 Google 的網址就變成呼叫 Gemini。",api_key:"OpenAI() 的參數：你的金鑰。",chat:"client.chat.completions：聊天補全 API 的路徑，固定寫法。",completions:"同上，固定路徑的一部分。",create:"送出請求的方法。",model:"參數：要用哪個模型。",messages:"參數名 messages=：固定。注意等號右邊的 messages 是你自取的變數名。",tools:"參數名 tools=：固定。等號右邊的 tools 是你自取的變數。",choices:"回應中的候選答案串列，通常取 [0]。",message:"候選答案中的那則訊息物件。",tool_calls:"模型要求呼叫的工具清單；沒有就是 None。",arguments:"模型給工具的參數，是一段 JSON 字串。",id:"每一次工具呼叫的編號，回報結果時要放進 tool_call_id。",content:"訊息的文字內容。",role:"這則訊息是誰說的。",tool_call_id:"告訴模型：這個結果是回應哪一次工具呼叫。",
+  apikey:"自訂變數：存放金鑰。",client:"自訂變數：客戶端物件。",MODEL:"自訂變數（全大寫是「常數」的慣例）。",msg:"自訂變數：模型這次的回覆。",call:"自訂迴圈變數：其中一個工具呼叫。",cmd:"自訂：工具參數的名字（也出現在 properties 裡，兩邊要一致）。",out:"自訂變數：subprocess 的執行結果。",
+  run_shell:"自訂的工具名稱。模型會用這個名字來呼叫，你也可以改叫 terminal。",GEMINI_API_KEY:"你在 Colab 密鑰面板自己取的名稱。",
+  system:"role 值：系統設定。",user:"role 值：使用者。",assistant:"role 值：模型。",tool:"role 值：工具執行結果。",type:"JSON Schema / 工具格式的固定鍵。",name:"工具名稱的固定鍵（值可自訂）。",description:"說明文字的固定鍵（值可自訂）。",parameters:"工具參數定義的固定鍵，內容是 JSON Schema。",object:"JSON Schema 型別：物件。",properties:"JSON Schema：列出每個參數。",string:"JSON Schema 型別：字串。",required:"JSON Schema：必填的參數。",
+  "https://generativelanguage.googleapis.com/v1beta/openai/":"Google 提供的 OpenAI 相容網址，固定照抄。"
+};
+function cls4(src){
+  const re=/(#[^\n]*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|\b([A-Za-z_]\w*)\b/g;
+  let out="",last=0,m;const cnt={kw:0,lib:0,api:0,user:0};
+  const tag=(c,shown,key)=>{cnt[c]++;return`<span data-c="${c}" data-k="${esc(key)}">${esc(shown)}</span>`};
+  while((m=re.exec(src))){
+    out+=esc(src.slice(last,m.index));
+    if(m[1]) out+=`<span class="t-com">${esc(m[1])}</span>`;
+    else if(m[2]){
+      const inner=m[2].slice(1,-1);let c="user";
+      if(API_STR.has(inner)||inner.startsWith("https://"))c="api";
+      out+=tag(c,m[2],inner);
+    } else {
+      const w=m[3],before=src.slice(src.lastIndexOf("\n",m.index-1)+1,m.index),after=src.slice(re.lastIndex);
+      const atStart=/^\s*$/.test(before),nextEq=/^\s*=(?!=)/.test(after);
+      let c;
+      if(PY_KW.includes(w))c="kw";
+      else if(atStart&&nextEq)c="user";
+      else if(nextEq&&API.has(w))c="api";
+      else if(nextEq&&LIB.has(w))c="lib";
+      else if(USERS.has(w))c="user";
+      else if(API.has(w))c="api";
+      else if(LIB.has(w))c="lib";
+      else c="user";
+      out+=tag(c,w,w);
+    }
+    last=re.lastIndex;
+  }
+  return{html:out+esc(src.slice(last)),cnt};
+}
+const s4=document.getElementById("s4-code");const r4=cls4(CODES.c6.s);s4.innerHTML=r4.html;
+document.getElementById("s4-count").textContent=`統計：保留字 ${r4.cnt.kw}・函式庫/內建 ${r4.cnt.lib}・API 固定鍵名 ${r4.cnt.api}・自訂 ${r4.cnt.user}（同一個字出現多次會重複計算）`;
+function s4show(sp){
+  s4.querySelectorAll(".picked").forEach(x=>x.classList.remove("picked"));sp.classList.add("picked");
+  const c=sp.dataset.c,k=sp.dataset.k;
+  let d=EXPL[k];if(!d&&c==="user")d="自訂的文字內容（字串的值），想寫什麼都可以。";
+  document.getElementById("s4-exp").innerHTML=`<div style="font-family:JetBrains Mono,monospace;font-size:1.05rem;font-weight:700;color:var(--accent-primary);word-break:break-all">${esc(sp.textContent)}</div><div style="margin:6px 0"><span class="badge">${CAT_NAME[c]}</span></div><div>${d||CAT_DEF[c]}</div><div style="margin-top:8px;font-size:.82rem;color:var(--text-muted)">${CAT_DEF[c]}</div>`;
+}
+s4.addEventListener("mouseover",e=>{const sp=e.target.closest("span[data-c]");if(sp)s4show(sp)});
+s4.addEventListener("click",e=>{const sp=e.target.closest("span[data-c]");if(sp)s4show(sp)});
+document.querySelectorAll("#s4-legend button[data-f]").forEach(b=>b.onclick=()=>{
+  s4.className="cls focus f-"+b.dataset.f;
+  document.querySelectorAll("#s4-legend button[data-f]").forEach(x=>x.classList.toggle("dim",x!==b));
+  document.getElementById("s4-exp").innerHTML=`<b>${CAT_NAME[b.dataset.f]}</b><br>${CAT_DEF[b.dataset.f]}`;
+});
+document.getElementById("s4-all").onclick=()=>{s4.className="cls";document.querySelectorAll("#s4-legend button[data-f]").forEach(x=>x.classList.remove("dim"))};
+
+/* ===================== CH5：subprocess 模擬 ===================== */
+const S5={
+  ls:{s:"ls -l",l:["ls","-l"],out:"total 4\ndrwxr-xr-x 1 root root 4096 Nov 20 14:31 sample_data\n",err:"",rc:0},
+  py:{s:"python --version",l:["python","--version"],out:"Python 3.12.12\n",err:"",rc:0},
+  echo:{s:"echo 你好",l:["echo","你好"],out:"你好\n",err:"",rc:0},
+  pipe:{s:"ls | wc -l",l:["ls","|","wc","-l"],out:"1\n",err:"",rc:0,
+        nos:{out:"",err:"ls: cannot access '|': No such file or directory\nls: cannot access 'wc': No such file or directory\n",rc:2}},
+  bad:{s:"xyz",l:["xyz"],out:"",err:"/bin/sh: 1: xyz: not found\n",rc:127},
+  sleep:{s:"sleep 5",l:["sleep","5"],out:"",err:"",rc:0}
+};
+const s5={shell:true,cap:true,text:true,to:false};
+/* 模擬 Python repr()：字串含單引號且不含雙引號時改用雙引號 */
+const pyStr=s=>{const q=(s.includes("'")&&!s.includes('"'))?'"':"'";let b=s.replace(/\\/g,"\\\\").replace(/\n/g,"\\n");if(q==="'")b=b.replace(/'/g,"\\'");return q+b+q;};
+function pyBytes(s){let r="b'";new TextEncoder().encode(s).forEach(b=>{if(b===10)r+="\\n";else if(b===39)r+="\\'";else if(b===92)r+="\\\\";else if(b>=32&&b<127)r+=String.fromCharCode(b);else r+="\\x"+b.toString(16).padStart(2,"0");});return r+"'";}
+function s5run(){
+  const k=document.getElementById("s5-cmd").value,d=S5[k];
+  const arg=s5.shell?`"${d.s}"`:`[${d.l.map(x=>`"${x}"`).join(", ")}]`;
+  document.getElementById("s5-code").textContent=`out = subprocess.run(${arg}${s5.shell?", shell=True":""}${s5.cap?", capture_output=True":""}${s5.text?", text=True":""}${s5.to?", timeout=2":""})`;
+  document.getElementById("s5-proc-sub").textContent=s5.shell?`/bin/sh -c "${d.s}"`:`直接執行 ${d.l[0]}`;
+  const F=id=>document.getElementById(id);["s5-f-out","s5-f-err","s5-f-scr"].forEach(i=>F(i).setAttribute("class","flow"));
+  F("s5-var").classList.remove("on");F("s5-scr").classList.remove("on");F("s5-proc").classList.add("on");
+  let res,note;
+  if(k==="bad"&&!s5.shell){res=`❌ 例外！\nFileNotFoundError: [Errno 2] No such file or directory: 'xyz'`;note="不經過 shell 時，Python 自己去找這個程式，找不到就直接丟出例外（程式會中斷）。經過 shell 則是 shell 回報錯誤，回傳碼 127。";F("s5-proc").classList.remove("on");}
+  else if(k==="sleep"&&s5.to){res=`❌ 例外！\nsubprocess.TimeoutExpired: Command '${s5.shell?d.s:JSON.stringify(d.l)}' timed out after 2 seconds`;note="指令超過 timeout 秒數就被強制中止，並丟出 TimeoutExpired。Agent 程式最好用 try/except 接住，否則整個程式會停掉。";}
+  else{
+    const r=(k==="pipe"&&!s5.shell)?d.nos:d;
+    const fmt=v=>s5.cap?(s5.text?pyStr(v):pyBytes(v)):"None";
+    const argsRepr=s5.shell?pyStr(d.s):"["+d.l.map(pyStr).join(", ")+"]";
+    res=`CompletedProcess(\n  args=${argsRepr},\n  returncode=${r.rc},\n  stdout=${fmt(r.out)},\n  stderr=${fmt(r.err)}\n)`;
+    if(!s5.cap&&(r.out||r.err))res=`🖥️ 直接印在畫面上：\n${r.out}${r.err}\n`+res;
+    if(s5.cap){F("s5-var").classList.add("on");if(r.out)F("s5-f-out").setAttribute("class","flow ok2");if(r.err)F("s5-f-err").setAttribute("class","flow err");}
+    else{F("s5-scr").classList.add("on");F("s5-f-scr").setAttribute("class","flow on");}
+    if(k==="pipe"&&!s5.shell)note="沒有 shell，管線符號 | 只是一個普通參數，ls 會把 |、wc 當成檔名去找，所以出錯（回傳碼 2）。要用管線就得 shell=True。";
+    else if(k==="bad")note="shell 找不到指令，回傳碼 127，錯誤訊息在 stderr。注意這裡不會丟例外，要自己檢查 returncode（或加 check=True）。";
+    else if(k==="sleep")note="沒有 timeout 時會乖乖等 5 秒。若指令卡住（例如等待輸入），程式就永遠等下去，Agent 一定要加 timeout。";
+    else if(!s5.cap)note="沒有 capture_output，輸出直接跑到畫面，stdout / stderr 都是 None，程式拿不到結果，Agent 就沒辦法把結果餵給模型。";
+    else if(!s5.text)note="沒有 text=True，拿到的是 bytes（b'...'），中文會變成 \\xe4\\xbd\\xa0 這種編碼，要再 .decode() 才能用。";
+    else note="returncode=0 代表成功。Agent 程式就是把 out.stdout + out.stderr 交還給模型。";
+  }
+  F("s5-res").textContent=res;F("s5-note").textContent="💡 "+note;
+}
+document.querySelectorAll("#s5-sw .sw").forEach(sw=>sw.onclick=()=>{s5[sw.dataset.k]=!s5[sw.dataset.k];sw.classList.toggle("on",s5[sw.dataset.k]);s5run();});
+document.getElementById("s5-cmd").onchange=s5run;s5run();
+
+/* ===================== CH6：Agent 逐步模擬 ===================== */
+const SYS='{"role": "system", "content": "你是能操作電腦的助理…"}';
+const U1='{"role": "user", "content": "目前資料夾有哪些檔案？"}';
+const AS1='{"role": "assistant", "content": null,\n "tool_calls": [{"id": "call_1", "type": "function",\n   "function": {"name": "run_shell", "arguments": "{\\"cmd\\": \\"ls\\"}"}}]}';
+const TL1='{"role": "tool", "tool_call_id": "call_1",\n "content": "sample_data\\n"}';
+const AS2='{"role": "assistant", "content": "目前資料夾裡只有一個 sample_data 資料夾。"}';
+const NODEPOS={user:[80,90],msgs:[260,90],llm:[440,90],dec:[620,90],tool:[630,225],ans:[810,90]};
+const S6=[
+  {n:"msgs",e:[],m:[SYS],c:"",d:"程式一開始：<code class='inline'>messages</code> 只有一則 system 訊息，告訴模型它的角色。"},
+  {n:"user",e:["e-um"],m:[SYS,U1],c:"你：目前資料夾有哪些檔案？",d:"外層迴圈：<code class='inline'>input()</code> 拿到使用者的話，包成 <code class='inline'>role:\"user\"</code> 加進 messages。"},
+  {n:"llm",e:["e-ml"],m:[SYS,U1],c:"你：目前資料夾有哪些檔案？",d:"內層迴圈第 1 圈：把整個 messages 和 tools 說明書一起送給模型。"},
+  {n:"dec",e:["e-ld"],m:[SYS,U1,AS1],c:"你：目前資料夾有哪些檔案？",d:"模型判斷自己需要看檔案，回傳 <b>tool_calls</b>：想呼叫 run_shell，參數 cmd=\"ls\"。程式先把這則回覆原樣 append 回 messages。"},
+  {n:"tool",e:["e-dt"],m:[SYS,U1,AS1],c:"你：目前資料夾有哪些檔案？\n  [執行] ls",d:"<code class='inline'>msg.tool_calls</code> 不是空的 → 進入 for 迴圈，<code class='inline'>json.loads</code> 取出 cmd，交給 <code class='inline'>subprocess.run</code> 真正執行。"},
+  {n:"msgs",e:["e-tm"],m:[SYS,U1,AS1,TL1],c:"你：目前資料夾有哪些檔案？\n  [執行] ls",d:"把執行結果包成 <code class='inline'>role:\"tool\"</code>，用 <code class='inline'>tool_call_id</code> 對應剛才的 call_1，加回 messages。"},
+  {n:"llm",e:["e-ml"],m:[SYS,U1,AS1,TL1],c:"你：目前資料夾有哪些檔案？\n  [執行] ls",d:"內層迴圈第 2 圈：模型現在看得到指令結果了，再問它一次。"},
+  {n:"ans",e:["e-ld","e-da"],m:[SYS,U1,AS1,TL1,AS2],c:"你：目前資料夾有哪些檔案？\n  [執行] ls\n龍蝦： 目前資料夾裡只有一個 sample_data 資料夾。",d:"這次模型<b>沒有</b> tool_calls，直接給文字答案 → print 出來，<code class='inline'>break</code> 跳出內層迴圈。"},
+  {n:"user",e:[],m:[SYS,U1,AS1,TL1,AS2],c:"你：目前資料夾有哪些檔案？\n  [執行] ls\n龍蝦： 目前資料夾裡只有一個 sample_data 資料夾。\n你：▌",d:"回到外層迴圈等下一句。messages 會一直保留，所以 Agent 也有上下文記憶（第 3 章的做法③）。"}
+];
+let s6i=0,s6timer=null;
+function s6render(){
+  const s=S6[s6i];
+  ["user","msgs","llm","dec","tool","ans"].forEach(n=>document.querySelector(`#n-${n} .svg-box`).classList.toggle("on",n===s.n));
+  ["e-um","e-ml","e-ld","e-da","e-dt","e-tm"].forEach(e=>document.getElementById(e).setAttribute("class","flow"+(s.e.includes(e)?(e==="e-dt"||e==="e-tm"?" err":" on"):"")));
+  const r=document.getElementById("s6-ring");r.setAttribute("cx",NODEPOS[s.n][0]);r.setAttribute("cy",NODEPOS[s.n][1]);r.setAttribute("opacity",1);
+  document.getElementById("s6-step").textContent=`步驟 ${s6i+1} / ${S6.length}`;
+  document.getElementById("s6-desc").innerHTML=s.d;
+  document.getElementById("s6-msgs").textContent="messages = [\n"+s.m.map((x,i)=>(i===s.m.length-1&&s6i>0&&S6[s6i-1].m.length<s.m.length?"🆕 ":"   ")+x.replace(/\n/g,"\n   ")).join(",\n")+"\n]";
+  document.getElementById("s6-con").textContent=s.c||"（尚無輸出）";
+}
+document.getElementById("s6-next").onclick=()=>{if(s6i<S6.length-1){s6i++;s6render();}};
+document.getElementById("s6-prev").onclick=()=>{if(s6i>0){s6i--;s6render();}};
+document.getElementById("s6-play").onclick=e=>{
+  if(s6timer){clearInterval(s6timer);s6timer=null;e.currentTarget.textContent="⏯ 自動播放";return;}
+  const btn=e.currentTarget;btn.textContent="⏸ 暫停";if(s6i>=S6.length-1){s6i=0;s6render();}
+  s6timer=setInterval(()=>{if(s6i<S6.length-1){s6i++;s6render();}else{clearInterval(s6timer);s6timer=null;btn.textContent="⏯ 自動播放";}},1800);
+};
+s6render();
+
+/* ===================== 初始化：依網址 #chN 開啟章節 ===================== */
+function fromHash(){const m=/^#ch([1-6])$/.exec(location.hash);go(m?+m[1]:1,true);}
+window.addEventListener("hashchange",fromHash);fromHash();
+</script>
+</body>
+</html>
