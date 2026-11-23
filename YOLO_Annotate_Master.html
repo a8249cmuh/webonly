@@ -1,0 +1,1914 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YOLO Annotate Master — YOLO 標示與檢視工具</title>
+<style>
+  /* ================= 主題色 ================= */
+  :root {
+    --bg: #eef0f4; --panel: #ffffff; --panel2: #f7f8fa; --text: #1b1f2a; --muted: #6b7280;
+    --border: #e3e6ec; --accent: #4f46e5; --accent-weak: #eef0ff; --accent-text: #3730a3;
+    --warn: #f59e0b; --ok: #10b981; --danger: #ef4444; --stage: #1d2026;
+    --tok-xy: #0369a1; --tok-wh: #7c3aed; --code-bg: #f8fafc;
+    --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111318; --panel: #1b1e25; --panel2: #20242c; --text: #e6e8ec; --muted: #9aa1ad;
+      --border: #2c313b; --accent: #818cf8; --accent-weak: #262b47; --accent-text: #c7d2fe;
+      --stage: #0c0d10; --tok-xy: #7dd3fc; --tok-wh: #c4b5fd; --code-bg: #15181e; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--text);
+    font: 13.5px/1.45 system-ui, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif;
+    display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; }
+  button { font: inherit; color: inherit; }
+  kbd { font: 600 11px/1 Consolas, monospace; padding: 2px 5px; border-radius: 4px;
+    border: 1px solid var(--border); border-bottom-width: 2px; background: var(--panel2); }
+
+  /* ================= 頂部列 ================= */
+  .topbar { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--panel);
+    border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; margin-right: 10px; }
+  .brand .logo { width: 26px; height: 26px; border-radius: 7px; background: var(--accent); color: #fff;
+    display: grid; place-items: center; font-size: 14px; }
+  .brand b { color: var(--accent); }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 7px;
+    border: 1px solid var(--border); background: var(--panel); cursor: pointer; white-space: nowrap; }
+  .btn:hover { background: var(--panel2); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.icon { padding: 6px 10px; font-weight: 700; }
+  .split { display: inline-flex; }
+  .btn .ic { width: 19px; height: 19px; flex: none; }
+  .btn.open { border-color: var(--accent); color: var(--accent-text); background: var(--accent-weak); font-weight: 700; }
+  .btn.open:hover { background: var(--accent-weak); filter: brightness(.97); }
+  .split .btn:first-child { border-radius: 7px 0 0 7px; }
+  .split .btn + .btn { border-radius: 0 7px 7px 0; border-left: 0; }
+  .info { color: var(--muted); font-size: 12px; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .spacer { flex: 1; }
+  .pill { font-size: 12px; padding: 3px 10px; border-radius: 99px; background: var(--panel2); color: var(--muted);
+    border: 1px solid var(--border); }
+  .pill.dirty { color: #b45309; background: #fef3c7; border-color: #fcd34d; }
+  .pill.ok { color: #047857; background: #d1fae5; border-color: #6ee7b7; }
+  .chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+  .chk.disabled { opacity: .5; cursor: not-allowed; }
+
+  /* ================= 主區塊 ================= */
+  main { display: grid; grid-template-columns: 250px minmax(0, 1fr) 310px; min-height: 0; }
+  aside { background: var(--panel); min-height: 0; display: flex; flex-direction: column; }
+  aside.left { border-right: 1px solid var(--border); }
+  aside.right { border-left: 1px solid var(--border); overflow: auto; padding: 10px; gap: 10px; background: var(--bg); }
+
+  /* 左側：圖片清單 */
+  .pane-head { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 12px 4px;
+    font-weight: 700; }
+  .pane-head small { color: var(--muted); font-weight: 400; }
+  .prog { height: 4px; margin: 4px 12px 8px; background: var(--panel2); border-radius: 4px; overflow: hidden; }
+  .prog > div { height: 100%; width: 0; background: var(--ok); transition: width .3s; }
+  .search { margin: 0 12px 8px; padding: 6px 9px; border: 1px solid var(--border); border-radius: 7px;
+    background: var(--panel2); color: var(--text); }
+  .chips { display: flex; gap: 4px; padding: 0 12px 8px; flex-wrap: wrap; }
+  .chips button { border: 1px solid var(--border); background: var(--panel); border-radius: 99px; padding: 2px 9px;
+    font-size: 12px; cursor: pointer; color: var(--muted); }
+  .chips button.on { background: var(--accent-weak); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+  #list { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; border-top: 1px solid var(--border); }
+  #list li { display: flex; align-items: center; gap: 8px; padding: 6px 12px; cursor: pointer; font-size: 12.5px;
+    border-bottom: 1px solid var(--border); }
+  #list li:hover { background: var(--panel2); }
+  #list li.active { background: var(--accent-weak); box-shadow: inset 3px 0 0 var(--accent); }
+  #list .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--border); }
+  #list .dot.done { background: var(--ok); }
+  #list .dot.empty { background: #94a3b8; }
+  #list .dot.dirty { background: var(--warn); }
+  #list .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #list .ct { color: var(--muted); font-size: 11.5px; flex: none; }
+
+  /* 中央：工具列 + 畫布 */
+  .center { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .work { flex: 1; display: flex; min-height: 0; }
+  .rail { width: 46px; flex: none; background: var(--panel); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; }
+  .rail button { width: 34px; height: 34px; border-radius: 8px; border: 1px solid transparent; background: transparent;
+    cursor: pointer; display: grid; place-items: center; color: var(--muted); position: relative; }
+  .rail button:hover { background: var(--panel2); color: var(--text); }
+  .rail button.on { background: var(--accent-weak); color: var(--accent); border-color: var(--accent); }
+  .rail button:disabled { opacity: .35; cursor: not-allowed; }
+  .rail button svg { width: 18px; height: 18px; }
+  .rail .sep { width: 24px; height: 1px; background: var(--border); margin: 4px 0; }
+  #viewport { flex: 1; position: relative; overflow: hidden; background: var(--stage); min-width: 0;
+    background-image: radial-gradient(rgba(255,255,255,.05) 1px, transparent 1px); background-size: 18px 18px; }
+  #viewport.tool-box { cursor: crosshair; }
+  #viewport.panning, #viewport.space { cursor: grab; }
+  #viewport.panning:active { cursor: grabbing; }
+  #imgCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+  #svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; }
+  #svg .box { fill-opacity: .1; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+  #svg g.obj { cursor: move; }
+  #viewport.tool-box #svg g.obj { pointer-events: none; }
+  #viewport.tool-box #svg g.obj.sel { pointer-events: auto; }
+  #viewport.tool-box #svg g.obj.sel .box, #viewport.tool-box #svg g.obj.sel .chip { pointer-events: none; }
+  #svg.has-sel g.obj:not(.sel) { opacity: .55; }
+  #svg g.obj.sel .box { fill-opacity: .22; stroke-width: 2.6; }
+  #svg .chip-t { font: 600 12px system-ui, "Microsoft JhengHei", sans-serif; fill: #fff; pointer-events: none; }
+  #svg .handle { fill: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  #svg .handle:hover { fill: #fde68a; }
+  #svg .bbox { fill: none; stroke: #fff; stroke-width: 1; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+  #svg .cross { stroke: rgba(255,255,255,.75); stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
+  #svg .draft { fill: var(--accent); fill-opacity: .15; stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; pointer-events: none; }
+  #svg .size-t { font: 600 12px Consolas, monospace; fill: #fff; paint-order: stroke; stroke: #000; stroke-width: 3px; pointer-events: none; }
+
+  /* 框選後的類別快選 */
+  #popover { position: absolute; display: none; z-index: 5; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 9px; box-shadow: 0 8px 24px rgba(0,0,0,.25); padding: 6px; max-width: 280px; }
+  #popover .pt { font-size: 11.5px; color: var(--muted); padding: 0 4px 4px; }
+  #popover .opts { display: flex; flex-wrap: wrap; gap: 4px; }
+  #popover button { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--border); background: var(--panel2);
+    border-radius: 6px; padding: 3px 8px; cursor: pointer; font-size: 12.5px; }
+  #popover button.cur { border-color: var(--accent); background: var(--accent-weak); }
+  #popover .sw { width: 10px; height: 10px; border-radius: 3px; }
+
+  /* 前後張切換：畫布兩側箭頭與底部頁碼列 */
+  .navbtn { position: absolute; top: 50%; transform: translateY(-50%); z-index: 4; width: 44px; height: 72px;
+    border: 0; border-radius: 10px; background: rgba(0,0,0,.35); color: #fff; font-size: 26px; cursor: pointer;
+    opacity: 0; transition: opacity .15s, background .15s; display: grid; place-items: center; }
+  .navbtn.prev { left: 10px; } .navbtn.next { right: 10px; }
+  #viewport:hover .navbtn:not(:disabled) { opacity: .75; }
+  .navbtn:hover { background: rgba(0,0,0,.6); opacity: 1 !important; }
+  .navbtn:disabled { display: none; }
+  #navPill { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 4; display: none;
+    align-items: center; gap: 2px; padding: 3px; border-radius: 99px; background: rgba(20,22,28,.78); color: #fff;
+    box-shadow: 0 4px 16px rgba(0,0,0,.35); backdrop-filter: blur(4px); font-size: 12.5px; max-width: 70%; }
+  #navPill.on { display: flex; }
+  #navPill button { border: 0; background: transparent; color: #fff; width: 30px; height: 28px; border-radius: 99px; cursor: pointer; font-size: 13px; }
+  #navPill button:hover:not(:disabled) { background: rgba(255,255,255,.15); }
+  #navPill button:disabled { opacity: .3; cursor: default; }
+  #navPill .pg { padding: 0 8px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #navPill .fn { color: #cbd2dc; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 8px; }
+  #loading { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 4; display: none;
+    background: rgba(20,22,28,.8); color: #fff; padding: 4px 12px; border-radius: 99px; font-size: 12px; }
+  #loading.on { display: block; }
+  /* 拖放提示 */
+  #dropHint { position: fixed; inset: 0; z-index: 30; display: none; place-items: center; background: rgba(79,70,229,.18);
+    border: 3px dashed var(--accent); font-size: 20px; font-weight: 700; color: var(--accent-text); pointer-events: none; }
+  #dropHint.on { display: grid; }
+
+  /* 空白狀態引導 */
+  #emptyState { position: absolute; inset: 0; display: grid; place-items: center; color: #cbd2dc; pointer-events: none; }
+  #emptyState .card { pointer-events: auto; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12);
+    border-radius: 14px; padding: 22px 26px; max-width: 440px; }
+  #emptyState h2 { margin: 0 0 12px; font-size: 17px; color: #fff; }
+  #emptyState ol { margin: 0; padding-left: 20px; line-height: 2; }
+  #emptyState kbd { color: var(--text); }
+
+  /* 狀態列 */
+  .statusbar { display: flex; gap: 16px; align-items: center; padding: 4px 12px; font-size: 12px; color: var(--muted);
+    background: var(--panel); border-top: 1px solid var(--border); white-space: nowrap; overflow: hidden; }
+  .statusbar b { color: var(--text); font-weight: 600; }
+  .statusbar .mono { font-family: Consolas, monospace; }
+
+  /* 標記檔預覽 */
+  .preview { background: var(--panel); border-top: 1px solid var(--border); display: flex; flex-direction: column;
+    max-height: 28%; min-height: 0; }
+  .preview.collapsed .pv-body { display: none; }
+  .pv-head { display: flex; align-items: center; gap: 10px; padding: 6px 12px; font-size: 12.5px; cursor: pointer; user-select: none; }
+  .pv-head .fname { font-family: Consolas, monospace; color: var(--muted); }
+  .pv-head .tog { margin-left: auto; color: var(--muted); }
+  .fmt { font-family: Consolas, monospace; background: var(--code-bg); border: 1px solid var(--border); padding: 1px 6px; border-radius: 4px; }
+  .pv-body { overflow: auto; font-family: Consolas, "Courier New", monospace; font-size: 12.5px; background: var(--code-bg);
+    border-top: 1px solid var(--border); }
+  .ln { display: grid; grid-template-columns: 36px minmax(240px, auto) 1fr; gap: 12px; padding: 3px 12px 3px 0;
+    cursor: pointer; border-left: 3px solid transparent; align-items: baseline; }
+  .ln:hover { background: var(--panel2); }
+  .ln.sel { background: var(--accent-weak); border-left-color: var(--accent); }
+  .ln .no { color: var(--muted); text-align: right; }
+  .ln .ex { font-family: system-ui, "Microsoft JhengHei", sans-serif; color: var(--muted); font-size: 12px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tok { padding: 0 3px; border-radius: 3px; }
+  .tok + .tok { margin-left: 5px; }
+  .t-c { color: #fff; font-weight: 700; }
+  .t-xy { color: var(--tok-xy); }
+  .t-wh { color: var(--tok-wh); }
+  .pv-empty { padding: 8px 12px; color: var(--muted); font-family: system-ui, sans-serif; }
+
+  /* 右側卡片 */
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); }
+  .card-head { display: flex; align-items: center; gap: 8px; padding: 9px 12px; font-weight: 700; border-bottom: 1px solid var(--border); }
+  .card-head small { color: var(--muted); font-weight: 400; margin-left: auto; font-size: 11.5px; }
+  .card-body { padding: 10px 12px; }
+  .hint { color: var(--muted); font-size: 12px; }
+
+  /* 類別清單 */
+  #classList { list-style: none; margin: 0; padding: 4px; }
+  #classList li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 7px; cursor: pointer;
+    border: 1px solid transparent; }
+  #classList li:hover { background: var(--panel2); }
+  #classList li.active { background: var(--accent-weak); border-color: var(--accent); }
+  #classList li.off .nm { opacity: .45; text-decoration: line-through; }
+  #classList .sw { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+  /* 可點選的顏色色塊 */
+  input.swc { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; padding: 0; border: 1px solid var(--border);
+    border-radius: 5px; cursor: pointer; background: none; flex: none; }
+  input.swc::-webkit-color-swatch-wrapper { padding: 0; }
+  input.swc::-webkit-color-swatch { border: 0; border-radius: 4px; }
+  input.swc::-moz-color-swatch { border: 0; border-radius: 4px; }
+  .btn.mini { padding: 2px 8px; font-size: 12px; font-weight: 500; }
+  .card-head small + .btn.mini { margin-left: 6px; }
+  /* 類別管理視窗 */
+  #clsDlg { max-width: 720px; }
+  #clsDlg .cm-body { padding: 10px 16px; max-height: 60vh; overflow: auto; }
+  #clsDlg table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  #clsDlg th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px; padding: 4px 6px; border-bottom: 1px solid var(--border); }
+  #clsDlg td { padding: 5px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  #clsDlg td.id { width: 40px; font-family: Consolas, monospace; color: var(--muted); }
+  #clsDlg td.id b { color: var(--text); }
+  #clsDlg input.nm { width: 100%; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel2); color: var(--text); font: inherit; }
+  #clsDlg input.nm.err { border-color: var(--danger); }
+  #clsDlg input.swc { width: 28px; height: 26px; }
+  #clsDlg td.cnt { width: 70px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  #clsDlg td.ops { width: 110px; white-space: nowrap; text-align: right; }
+  #clsDlg .ib { border: 1px solid var(--border); background: var(--panel); border-radius: 5px; cursor: pointer; width: 26px; height: 26px; }
+  #clsDlg .ib:hover:not(:disabled) { background: var(--panel2); }
+  #clsDlg .ib:disabled { opacity: .3; cursor: not-allowed; }
+  #clsDlg .ib.del:hover { color: var(--danger); border-color: var(--danger); }
+  #clsDlg tr.deleted td { background: #fef2f2; color: #991b1b; }
+  @media (prefers-color-scheme: dark) { #clsDlg tr.deleted td { background: #3b1b1b; color: #fca5a5; } }
+  #clsDlg tr.deleted select { padding: 3px 6px; border-radius: 5px; border: 1px solid var(--border); background: var(--panel); color: var(--text); }
+  #clsDlg .cm-foot { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--border); }
+  #clsDlg .cm-foot .hint { flex: 1; }
+  #classList .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #classList .nm input { width: 100%; font: inherit; padding: 1px 4px; border: 1px solid var(--accent); border-radius: 4px;
+    background: var(--panel); color: var(--text); }
+  #classList .n { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  #classList .ib { border: 0; background: transparent; cursor: pointer; color: var(--muted); padding: 2px 4px; border-radius: 4px; font-size: 13px; }
+  #classList .ib:hover { background: var(--border); color: var(--text); }
+  #classList .ib:disabled { opacity: .25; cursor: not-allowed; }
+  .addcls { display: flex; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--border); }
+  .addcls input { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px;
+    background: var(--panel2); color: var(--text); }
+  .row-btns { display: flex; gap: 6px; padding: 0 12px 10px; flex-wrap: wrap; }
+  .row-btns .btn { padding: 4px 9px; font-size: 12px; }
+  .cls-empty { padding: 12px; text-align: center; }
+  .cls-empty .btn { margin-top: 8px; }
+
+  /* 物件清單 */
+  #objList { list-style: none; margin: 0; padding: 4px; max-height: 220px; overflow: auto; }
+  #objList li { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: 12.5px; }
+  #objList li:hover { background: var(--panel2); }
+  #objList li.sel { background: var(--accent-weak); }
+  #objList li.off { opacity: .45; }
+  #objList .no { color: var(--muted); width: 22px; text-align: right; font-variant-numeric: tabular-nums; }
+  #objList .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  #objList .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #objList .sz { color: var(--muted); font-size: 11.5px; font-family: Consolas, monospace; }
+  #objList .ib { border: 0; background: transparent; cursor: pointer; color: var(--muted); border-radius: 4px; }
+  #objList .ib:hover { color: var(--danger); background: var(--border); }
+
+  /* 屬性 */
+  .props .field { display: grid; grid-template-columns: 56px 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .props label { color: var(--muted); font-size: 12px; }
+  .props select, .props input { width: 100%; padding: 5px 7px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--panel2); color: var(--text); font: inherit; }
+  .props .grid4 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; margin-bottom: 8px; }
+  .props .grid4 div { display: flex; flex-direction: column; gap: 2px; }
+  .props .grid4 input { font-family: Consolas, monospace; }
+  .code { font-family: Consolas, monospace; font-size: 12px; background: var(--code-bg); border: 1px solid var(--border);
+    padding: 6px 8px; border-radius: 6px; word-break: break-all; margin-bottom: 8px; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+  .calc { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .calc td { padding: 3px 2px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .calc td:first-child { color: var(--muted); white-space: nowrap; padding-right: 8px; }
+  .calc .f { font-family: Consolas, monospace; }
+  .calc b { font-weight: 700; }
+
+  footer { padding: 4px 16px; background: var(--panel); border-top: 1px solid var(--border); color: var(--muted);
+    font-size: 11.5px; text-align: center; }
+
+  /* 說明對話框 */
+  dialog { border: 1px solid var(--border); border-radius: 12px; background: var(--panel); color: var(--text);
+    padding: 0; max-width: 640px; width: 92vw; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  dialog::backdrop { background: rgba(0,0,0,.4); }
+  dialog .dh { display: flex; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); font-weight: 700; }
+  dialog .dh button { margin-left: auto; }
+  dialog .db { padding: 12px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; font-size: 13px; max-height: 70vh; overflow: auto; }
+  dialog .db h4 { grid-column: 1 / -1; margin: 10px 0 2px; font-size: 13px; color: var(--accent); }
+  dialog .db div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-bottom: 1px dashed var(--border); }
+
+  #toast { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 20; background: #1d2330; color: #fff;
+    padding: 8px 16px; border-radius: 8px; font-size: 13px; box-shadow: 0 6px 20px rgba(0,0,0,.3); opacity: 0;
+    pointer-events: none; transition: opacity .2s; max-width: 80vw; }
+  #toast.show { opacity: 1; }
+
+  @media (max-width: 1100px) {
+    body { overflow: auto; }
+    main { grid-template-columns: 1fr; grid-template-rows: 200px minmax(520px, 1fr) auto; }
+    aside.left { border-right: 0; border-bottom: 1px solid var(--border); }
+    aside.right { border-left: 0; border-top: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+<!-- ================= 頂部列 ================= -->
+<header class="topbar">
+  <div class="brand"><span class="logo">▣</span>YOLO Annotate <b>Master</b></div>
+  <div class="split">
+    <button class="btn open" id="btnImg" title="開啟圖片檔：視窗中看得到圖片，按 Ctrl+A 可全選；第一次儲存時會請你選擇標記存放位置"><svg class="ic" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2.5" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8"/><circle cx="8.5" cy="9.5" r="2" fill="#f59e0b"/><path d="M3.5 18l5.5-6 4 4 3-3 4.5 5" fill="#22c55e" stroke="#15803d" stroke-width="1.6" stroke-linejoin="round"/></svg>開啟圖片</button><button class="btn" id="btnImgDir" title="開啟資料集資料夾：同時載入圖片與既有標記（images／labels），儲存時直接寫回"><svg class="ic" viewBox="0 0 24 24"><path d="M2.5 6.5a2 2 0 012-2h4.6l2 2.2h8.4a2 2 0 012 2v9.3a2 2 0 01-2 2h-15a2 2 0 01-2-2z" fill="#fcd34d" stroke="#d97706" stroke-width="1.6" stroke-linejoin="round"/><path d="M2.5 10h19" stroke="#d97706" stroke-width="1.4"/></svg>資料夾</button>
+  </div><span class="info" id="imgInfo" style="max-width:340px">未開啟（也可把圖片或資料夾拖進來）</span>
+  <input type="file" id="imgFiles" multiple hidden accept="image/*,.jpg,.jpeg,.png,.bmp,.gif,.webp,.tif,.tiff">
+  <input type="file" id="imgInput" webkitdirectory directory multiple hidden>
+  <input type="file" id="clsInput" accept=".txt,.names,.yaml,.yml" hidden>
+  <div class="spacer"></div>
+  <span class="pill" id="savePill">—</span>
+  <label class="chk" id="autoWrap" title="開啟後，切換圖片時會自動把目前圖片寫回標記檔（需可寫入的標記資料夾）">
+    <input type="checkbox" id="autoSave"> 切換時自動儲存</label>
+  <button class="btn primary" id="btnSave" title="儲存目前圖片 (Ctrl+S)">💾 儲存</button>
+  <button class="btn" id="btnSaveAll" title="把所有未儲存的標記寫回標記資料夾 (Ctrl+Shift+S)">全部儲存</button>
+  <button class="btn" id="btnZip" title="把圖片（images/）、標記檔（labels/）、classes.txt、data.yaml 打包成資料集下載">⬇ 匯出 ZIP</button>
+  <button class="btn icon" id="btnHelp" title="快捷鍵說明 (?)">?</button>
+</header>
+
+<main>
+  <!-- ================= 左側：圖片清單 ================= -->
+  <aside class="left">
+    <div class="pane-head">圖片 <small id="progTxt">0 / 0 已標記</small></div>
+    <div class="prog"><div id="progBar"></div></div>
+    <input class="search" id="search" placeholder="搜尋檔名…">
+    <div class="chips" id="chips">
+      <button data-f="all" class="on">全部</button>
+      <button data-f="todo">未標記</button>
+      <button data-f="done">已標記</button>
+      <button data-f="dirty">未儲存</button>
+    </div>
+    <ul id="list"></ul>
+  </aside>
+
+  <!-- ================= 中央：工具列 + 畫布 ================= -->
+  <section class="center">
+    <div class="work">
+      <nav class="rail">
+        <button id="tSelect" title="選取／移動 (V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3l14 8-6 2-2 6z"/></svg></button>
+        <button id="tBox" title="框選工具 (W 或 B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="6" width="16" height="12" rx="1" stroke-dasharray="3 2"/><path d="M12 2v4M12 18v4M2 12h2M20 12h2"/></svg></button>
+        <div class="sep"></div>
+        <button id="zIn" title="放大 (+ 或滾輪)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M8 11h6M11 8v6"/></svg></button>
+        <button id="zOut" title="縮小 (-)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M8 11h6"/></svg></button>
+        <button id="zFit" title="符合視窗 (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        <div class="sep"></div>
+        <button id="bUndo" title="復原 (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
+        <button id="bRedo" title="重做 (Ctrl+Y)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg></button>
+        <button id="bDup" title="複製選取的框 (Ctrl+D)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="1"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/></svg></button>
+        <button id="bDel" title="刪除選取的框 (Delete)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+        <div class="sep"></div>
+        <button id="tText" title="顯示／隱藏類別文字 (T)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg></button>
+      </nav>
+      <div id="viewport">
+        <!-- 圖片畫在 canvas 上（不使用圖片網址，避免被安全政策封鎖），框與互動畫在上層 SVG -->
+        <canvas id="imgCanvas"></canvas>
+        <svg id="svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+          <g id="layerBoxes"></g>
+          <g id="layerUI"></g>
+        </svg>
+        <div id="popover"></div>
+        <button class="navbtn prev" id="navPrev" title="上一張（← 或 ↑，或 A）">‹</button>
+        <button class="navbtn next" id="navNext" title="下一張（→ 或 ↓，或 D）">›</button>
+        <div id="navPill">
+          <button id="pillFirst" title="第一張 (Home)">⏮</button><button id="pillPrev" title="上一張 (← ↑)">◀</button>
+          <span class="pg" id="pillPg">0 / 0</span><span class="fn" id="pillFn"></span>
+          <button id="pillNext" title="下一張 (→ ↓)">▶</button><button id="pillLast" title="最後一張 (End)">⏭</button>
+        </div>
+        <div id="loading">載入中…</div>
+        <div id="emptyState"><div class="card">
+          <h2>開始標示 🚀</h2>
+          <ol>
+            <li>點左上「開啟圖片」選擇圖片（Ctrl+A 全選）；<br>已有標記的資料集，請按「資料夾」選擇資料集資料夾（含 images、labels），或直接拖進來</li>
+            <li>在右側「類別」新增要標示的類別，如：安全帽、頭</li>
+            <li>按 <kbd>W</kbd> 框選物件，按數字鍵 <kbd>0</kbd>–<kbd>9</kbd> 指定類別</li>
+            <li>按 <kbd>Ctrl</kbd>+<kbd>S</kbd> 儲存，方向鍵 <kbd>→</kbd> <kbd>↓</kbd> 下一張、<kbd>←</kbd> <kbd>↑</kbd> 上一張</li>
+          </ol>
+        </div></div>
+      </div>
+    </div>
+    <div class="statusbar" id="statusbar"></div>
+    <div class="preview" id="preview">
+      <div class="pv-head" id="pvHead">
+        <b>標記檔內容</b><span class="fname" id="pvName"></span>
+        <span>格式：<span class="fmt"><span class="tok t-c" style="background:#6b7280">class</span><span class="tok t-xy">x_center</span><span class="tok t-xy">y_center</span><span class="tok t-wh">width</span><span class="tok t-wh">height</span></span></span>
+        <span class="hint">（0~1 比例）</span>
+        <span class="tog" id="pvTog">▾ 收合</span>
+      </div>
+      <div class="pv-body" id="pvBody"></div>
+    </div>
+  </section>
+
+  <!-- ================= 右側：類別、物件、屬性 ================= -->
+  <aside class="right">
+    <section class="card">
+      <div class="card-head">類別 <small>數字鍵 0–9 指定</small><button class="btn mini" id="btnClsMgr" title="更名、改顏色、調整順序、刪除類別">⚙ 管理</button></div>
+      <ul id="classList"></ul>
+      <div class="addcls">
+        <input id="newCls" placeholder="輸入類別名稱，Enter 新增，Esc 回到標示" maxlength="40">
+        <button class="btn primary" id="btnAddCls">＋ 新增</button>
+      </div>
+      <div class="row-btns">
+        <button class="btn" id="btnImportCls" title="匯入 classes.txt 或 data.yaml">匯入</button>
+        <button class="btn" id="btnExportTxt" title="下載 classes.txt">⬇ classes.txt</button>
+        <button class="btn" id="btnExportYaml" title="下載 data.yaml">⬇ data.yaml</button>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head">本圖物件 <small id="objCount">0 個</small></div>
+      <ul id="objList"></ul>
+    </section>
+    <section class="card">
+      <div class="card-head">選取的框</div>
+      <div class="card-body props" id="props"></div>
+    </section>
+  </aside>
+</main>
+<footer>YOLO Annotate Master ｜ 版本 2026.11.23.E ｜ 作者：Onion.Jung</footer>
+
+<!-- ================= 類別管理 ================= -->
+<dialog id="clsDlg">
+  <div class="dh">類別管理<button class="btn" id="cmClose">關閉</button></div>
+  <div class="cm-body">
+    <table>
+      <thead><tr><th>編號</th><th>顏色</th><th>名稱</th><th>使用數</th><th style="text-align:right">排序／刪除</th></tr></thead>
+      <tbody id="cmBody"></tbody>
+    </table>
+    <button class="btn" id="cmAdd" style="margin-top:10px">＋ 新增類別</button>
+  </div>
+  <div class="cm-foot">
+    <span class="hint" id="cmHint">調整順序或刪除類別時，所有已載入標記中的類別編號會自動更新，之後請按「全部儲存」。</span>
+    <button class="btn" id="cmCancel">取消</button>
+    <button class="btn primary" id="cmApply">套用</button>
+  </div>
+</dialog>
+
+<!-- ================= 快捷鍵說明 ================= -->
+<dialog id="help">
+  <div class="dh">快捷鍵與操作說明<button class="btn" id="helpClose">關閉</button></div>
+  <div class="db">
+    <h4>工具</h4>
+    <div><span>選取／移動</span><kbd>V</kbd></div>
+    <div><span>框選工具</span><span><kbd>W</kbd> / <kbd>B</kbd></span></div>
+    <div><span>指定類別</span><span><kbd>0</kbd>–<kbd>9</kbd></span></div>
+    <div><span>類別超過 10 個</span><span>連按兩位數，如 <kbd>1</kbd><kbd>2</kbd></span></div>
+    <div><span>刪除選取的框</span><span><kbd>Delete</kbd> / <kbd>Backspace</kbd></span></div>
+    <div><span>複製選取的框</span><span><kbd>Ctrl</kbd>+<kbd>D</kbd></span></div>
+    <div><span>切換選取下一個／上一個框</span><span><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd></span></div>
+    <div><span>微調位置 1 px／10 px</span><span><kbd>Ctrl</kbd>+方向鍵／<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+方向鍵</span></div>
+    <div><span>取消選取</span><kbd>Esc</kbd></div>
+    <div><span>顯示／隱藏類別文字</span><kbd>T</kbd></div>
+    <h4>圖片與檢視</h4>
+    <div><span>上一張</span><span><kbd>←</kbd> / <kbd>↑</kbd> / <kbd>A</kbd> / <kbd>PageUp</kbd></span></div>
+    <div><span>下一張</span><span><kbd>→</kbd> / <kbd>↓</kbd> / <kbd>D</kbd> / <kbd>PageDown</kbd></span></div>
+    <div><span>第一張／最後一張</span><span><kbd>Home</kbd> / <kbd>End</kbd></span></div>
+    <div><span>放大／縮小</span><span>滾輪、<kbd>+</kbd> / <kbd>-</kbd></span></div>
+    <div><span>符合視窗</span><kbd>F</kbd></div>
+    <div><span>平移畫面</span><span>按住 <kbd>Space</kbd> 拖曳、滑鼠中鍵，或選取工具拖空白處</span></div>
+    <h4>編輯與儲存</h4>
+    <div><span>復原／重做</span><span><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></span></div>
+    <div><span>儲存目前圖片</span><span><kbd>Ctrl</kbd>+<kbd>S</kbd></span></div>
+    <div><span>全部儲存</span><span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></span></div>
+    <div><span>開啟本說明</span><kbd>?</kbd></div>
+    <h4>開啟與儲存</h4>
+    <div style="grid-column:1/-1">「開啟圖片」：選擇圖片檔（Ctrl+A 全選），第一次儲存時會請你選擇標記存放的資料夾（若該資料夾已有同名標記會一併載入）。</div>
+    <div style="grid-column:1/-1">「資料夾」：選擇資料集資料夾（例如含 images、labels 的資料夾），會同時載入既有標記，儲存時直接寫回：images/ 內的圖片寫到對應的 labels/，其他則寫在圖片旁邊。</div>
+    <div style="grid-column:1/-1">「切換時自動儲存」：勾選後，每次換圖會自動把上一張寫回檔案（若還沒有存放位置，勾選時會請你選擇）。</div>
+    <h4>小技巧</h4>
+    <div style="grid-column:1/-1">類別清單左邊的色塊可直接點選改顏色；按「⚙ 管理」可更名、調整順序、刪除類別（標記中的類別編號會自動更新）。</div>
+    <div style="grid-column:1/-1">框選完成後會跳出類別快選，直接按數字鍵或點選即可；點右側類別列也會套用到選取的框。框選工具下，選取中的框仍可拖曳白色控制點調整大小。</div>
+  </div>
+</dialog>
+<div id="toast"></div>
+<div id="dropHint">放開以載入圖片／標記（可拖整個資料夾）</div>
+
+<script>
+'use strict';
+// =====================================================================
+//  常數
+// =====================================================================
+const IMG_EXT = /\.(jpe?g|png|bmp|gif|webp|tiff?)$/i;
+const PALETTE = ['#ef4444','#22c55e','#3b82f6','#f59e0b','#a855f7','#14b8a6','#eab308','#ec4899',
+                 '#6366f1','#a16207','#06b6d4','#64748b','#84cc16','#f97316','#8b5cf6','#10b981'];
+const LS_COLORS = 'yoloAnnotateMaster.colors'; // 只記住「類別名稱 → 顏色」，不會預先帶入任何類別
+const FSA = 'showDirectoryPicker' in window;  // 是否支援 File System Access API（可直接寫檔）
+const MIN_PX = 3;                              // 新框最小尺寸（像素）
+
+// =====================================================================
+//  全域狀態
+// =====================================================================
+const S = {
+  keys: [],               // 所有圖片的檔名主幹（排序後）
+  view: [],               // 經搜尋／篩選後顯示的清單
+  idx: -1,                // 目前圖片在 keys 中的索引
+  cur: null,              // 目前圖片的檔名主幹
+  images: new Map(),      // 主幹 → 圖片 File
+  docs: new Map(),        // 主幹 → 標記文件（見 makeDoc）
+  rootDir: null,          // 以「資料夾」開啟的資料集根目錄（可寫入，標記寫回原處）
+  labelDir: null,         // 用「開啟圖片」時，第一次儲存所選的標記存放資料夾
+  stems: new Map(),       // 圖片鍵值 → 檔名主幹（寫檔用；同名圖片在不同資料夾時鍵值會加上路徑）
+  targets: new Map(),     // 圖片鍵值 → { dir 路徑, parent 所在資料夾 handle, grand 上一層 handle }
+  classes: [],            // 類別名稱陣列，索引即 class id
+  colors: [],             // 各類別的顏色（與 classes 對應）
+  classHandle: null,      // classes.txt 的 FileHandle
+  classesDirty: false,    // 類別清單是否有未儲存的變更
+  active: 0,              // 目前作用中的類別（新框會用它）
+  hidden: new Set(),      // 隱藏的類別
+  sel: -1,                // 選取的框索引
+  tool: 'select',         // 'select' | 'box'
+  showText: true,
+  filter: 'all',
+  W: 0, H: 0,             // 目前圖片尺寸
+  bitmap: null,           // 目前圖片解碼後的點陣資料（ImageBitmap 或 Image）
+  vp: { x: 0, y: 0, w: 1, h: 1 }, // SVG viewBox（圖片座標）
+  scale: 1, fitScale: 1,  // 螢幕像素 / 圖片像素
+  drag: null,             // 拖曳中的狀態
+  space: false,           // 是否按住空白鍵（平移）
+  popover: false,         // 是否顯示類別快選
+  cursor: null,           // 滑鼠所在的圖片座標
+  loadToken: 0,
+  imgCache: new Map(),    // 圖片解碼快取：主幹 → Promise<{bmp,w,h}|null>（LRU，最近用的放最後）
+  lastDir: 1,             // 上次換圖的方向，用來決定預先載入哪幾張
+  digitBuf: '', digitTimer: 0,
+  lastNudge: 0,
+};
+
+// =====================================================================
+//  小工具
+// =====================================================================
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs = {}) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+const stem = name => name.replace(/\.[^.]+$/, '');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const r1 = v => (Math.round(v * 10) / 10).toString();
+const n6 = v => String(+(+v).toFixed(6));
+const paletteAt = i => PALETTE[((i % PALETTE.length) + PALETTE.length) % PALETTE.length];
+const colorOf = c => S.colors[c] || paletteAt(c);
+const clsName = c => S.classes[c] ?? `class ${c}`;
+const curDoc = () => S.docs.get(S.cur);
+// 估計文字寬度（中日韓字約 1 個字寬，其他約 0.6）
+const textW = s => [...s].reduce((a, ch) => a + (/[⺀-￿]/.test(ch) ? 1 : 0.6), 0);
+
+let toastTimer;
+function toast(msg, ms = 2600) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+}
+function download(name, data, type = 'text/plain') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+// =====================================================================
+//  解析與序列化
+// =====================================================================
+function parseNames(text) {
+  // 支援 data.yaml 的三種寫法：names: [a, b] ／ - a 清單 ／ 0: a 對照
+  const inline = text.match(/^\s*names\s*:\s*\[(.*)\]/m);
+  if (inline) return inline[1].split(',').map(s => s.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean);
+  const block = text.match(/^\s*names\s*:\s*\n((?:[ \t]+.*\n?)+)/m);
+  if (block) {
+    const out = [];
+    block[1].split('\n').forEach(line => {
+      let m = line.match(/^\s*-\s*(.+)$/); if (m) { out.push(m[1].trim().replace(/^['"]|['"]$/g, '')); return; }
+      m = line.match(/^\s*(\d+)\s*:\s*(.+)$/); if (m) out[+m[1]] = m[2].trim().replace(/^['"]|['"]$/g, '');
+    });
+    return [...out].map((v, i) => v ?? `class ${i}`);
+  }
+  return text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+}
+
+// 解析 YOLO 標記文字 → { boxes, bad }；框的座標皆為 0~1 比例
+function parseLabels(text) {
+  const boxes = []; let bad = 0;
+  text.split(/\r?\n/).forEach(l => {
+    if (!l.trim()) return;
+    const tok = l.trim().split(/\s+/), p = tok.map(Number);
+    if (p.length < 5 || p.some(isNaN)) { bad++; return; }
+    const [c, ...rest] = p;
+    if (rest.length > 4) { // 多邊形（分割標記）→ 另存外接框
+      const xs = rest.filter((_, i) => i % 2 === 0), ys = rest.filter((_, i) => i % 2 === 1);
+      const x1 = Math.min(...xs), x2 = Math.max(...xs), y1 = Math.min(...ys), y2 = Math.max(...ys);
+      boxes.push({ c, x: (x1 + x2) / 2, y: (y1 + y2) / 2, w: x2 - x1, h: y2 - y1, poly: rest, tok });
+    } else boxes.push({ c, x: rest[0], y: rest[1], w: rest[2], h: rest[3], tok });
+  });
+  return { boxes, bad };
+}
+
+// 單一框 → 一行文字；沒改過的框沿用原字串，避免精度被改動
+function lineOf(b) {
+  if (b.tok) return b.tok.join(' ');
+  const f = v => clamp(v, 0, 1).toFixed(6);
+  return b.poly ? [b.c, ...b.poly.map(f)].join(' ') : [b.c, f(b.x), f(b.y), f(b.w), f(b.h)].join(' ');
+}
+const serialize = doc => doc.boxes.map(lineOf).join(doc.eol) + (doc.boxes.length ? doc.eol : '');
+
+// 建立一份標記文件
+function makeDoc(key, text = null, file = null, handle = null) {
+  const { boxes, bad } = text != null ? parseLabels(text) : { boxes: [], bad: 0 };
+  const doc = { key, boxes, bad, file, handle, hadFile: text != null, eol: text && text.includes('\r\n') ? '\r\n' : '\n', undo: [], redo: [] };
+  doc.saved = serialize(doc); // 以「解析後重新輸出」的文字作為已儲存基準
+  return doc;
+}
+const isDirty = doc => !!doc && serialize(doc) !== doc.saved;
+// 圖片狀態：dirty 未儲存、done 已有框、empty 背景圖（有空檔）、none 未標記
+function statusOf(doc) {
+  if (!doc) return 'none';
+  if (isDirty(doc)) return 'dirty';
+  if (doc.boxes.length) return 'done';
+  return doc.hadFile ? 'empty' : 'none';
+}
+const ensureDoc = key => { if (!S.docs.has(key)) S.docs.set(key, makeDoc(key)); return S.docs.get(key); };
+
+// =====================================================================
+//  類別管理
+// =====================================================================
+// ---- 類別顏色：以「名稱 → 顏色」記在瀏覽器，同名類別下次會沿用同一個顏色 ----
+function loadColorMap() { try { return JSON.parse(localStorage.getItem(LS_COLORS) || '{}') || {}; } catch { return {}; } }
+function saveColorMap() {
+  try { const m = loadColorMap(); S.classes.forEach((n, i) => { m[n] = colorOf(i); }); localStorage.setItem(LS_COLORS, JSON.stringify(m)); } catch {}
+}
+// 新類別的預設顏色：先找記住的顏色，否則用調色盤中尚未使用的顏色
+function defaultColor(name, i) {
+  const m = loadColorMap();
+  if (/^#[0-9a-f]{6}$/i.test(m[name] || '')) return m[name];
+  return PALETTE.find(c => !S.colors.includes(c)) || paletteAt(i);
+}
+function setClasses(names, dirty = false) {
+  S.classes = []; S.colors = [];
+  names.forEach((n, i) => { S.colors.push(defaultColor(n, i)); S.classes.push(n); });
+  S.classesDirty = dirty;
+  S.active = clamp(S.active, 0, Math.max(0, names.length - 1));
+}
+function setColor(c, color, persist = true) {
+  S.colors[c] = color;
+  if (persist) saveColorMap();
+}
+// 標記中出現超出類別清單的 id 時，自動補上「class N」
+function coverClasses() {
+  let max = S.classes.length - 1;
+  for (const d of S.docs.values()) for (const b of d.boxes) max = Math.max(max, b.c);
+  if (max >= S.classes.length) {
+    for (let i = S.classes.length; i <= max; i++) { S.colors.push(defaultColor(`class ${i}`, i)); S.classes.push(`class ${i}`); }
+    S.classesDirty = true;
+  }
+}
+function addClass(name) {
+  name = name.trim();
+  if (!name) return;
+  if (S.classes.includes(name)) { toast(`類別「${name}」已存在`); return; }
+  S.colors.push(defaultColor(name, S.classes.length)); S.classes.push(name); S.classesDirty = true; saveColorMap();
+  if (S.classes.length === 1) S.active = 0;
+  renderAll();
+  toast(`已新增類別 ${S.classes.length - 1}：${name}`);
+}
+function classUsage() {
+  const total = new Array(S.classes.length).fill(0), here = new Array(S.classes.length).fill(0);
+  for (const d of S.docs.values()) for (const b of d.boxes) if (b.c < total.length) total[b.c]++;
+  for (const b of curDoc()?.boxes || []) if (b.c < here.length) here[b.c]++;
+  return { total, here };
+}
+// 只允許刪除「最後一個且沒被使用」的類別，避免後面類別的 id 位移造成標記錯亂
+function deleteClass(i) {
+  const { total } = classUsage();
+  if (i !== S.classes.length - 1 || total[i]) return;
+  S.classes.pop(); S.colors.pop(); S.classesDirty = true;
+  S.hidden.delete(i); S.active = clamp(S.active, 0, Math.max(0, S.classes.length - 1));
+  renderAll();
+}
+function renameClass(i, name) {
+  name = name.trim();
+  if (!name || name === S.classes[i]) return renderClasses();
+  if (S.classes.includes(name)) { toast(`類別「${name}」已存在`); return renderClasses(); }
+  S.classes[i] = name; S.classesDirty = true; saveColorMap(); renderAll();
+}
+// 套用類別：設為作用中類別，若有選取的框則一併改成此類別
+function applyClass(c) {
+  if (c < 0 || c >= S.classes.length) { toast(`沒有類別 ${c}，請先在右側新增`); return; }
+  S.active = c;
+  const doc = curDoc(), b = doc?.boxes[S.sel];
+  if (b && b.c !== c) { pushUndo(doc); b.c = c; if (b.tok) b.tok[0] = String(c); S.hidden.delete(c); }
+  S.popover = false;
+  renderAll();
+}
+const classesText = () => S.classes.join('\n') + (S.classes.length ? '\n' : '');
+function yamlText() {
+  return `# YOLO 資料集設定（由 YOLO Annotate Master 產生）\n# 解壓縮後的結構：images/ 放圖片、labels/ 放標記檔；若要分訓練／驗證集，請自行修改 train、val 路徑\npath: .\ntrain: images\nval: images\n\nnc: ${S.classes.length}\nnames:\n`
+    + S.classes.map((n, i) => `  ${i}: ${/[:#'"]/.test(n) ? JSON.stringify(n) : n}`).join('\n') + '\n';
+}
+
+// =====================================================================
+//  開啟資料夾
+// =====================================================================
+async function findClassFile(files) {
+  return files.find(f => /^data\.ya?ml$/i.test(f.name)) || files.find(f => /^(classes|obj)\.(txt|names)$/i.test(f.name));
+}
+
+// 「開啟圖片」：開檔視窗預設只顯示圖片格式
+$('btnImg').onclick = () => $('imgFiles').click();
+// 「資料夾」：支援時以可寫入模式開啟（可讀到既有標記並直接寫回），否則用一般資料夾選取（唯讀）
+let fsaFailed = false;
+$('btnImgDir').onclick = async () => {
+  if (!FSA || fsaFailed) { $('imgInput').click(); return; }
+  try {
+    const root = await window.showDirectoryPicker({ id: 'yolo-annotate-dataset', mode: 'readwrite' });
+    toast('讀取資料夾中…', 1500);
+    await loadDataset(await walkDir(root), root);
+  } catch (err) {
+    if (err.name === 'AbortError') return;
+    fsaFailed = true;
+    toast('此環境無法以可寫入模式開啟資料夾，請再按一次「資料夾」（改用唯讀模式，儲存時下載）', 4500);
+  }
+};
+// 一般 File → 載入用的項目（dir 為相對路徑，不含最上層資料夾名稱）
+const fileEntry = f => {
+  const parts = (f.webkitRelativePath || '').split('/').slice(1, -1);
+  return { name: f.name, file: f, handle: null, dir: parts.join('/'), parent: null, grand: null };
+};
+$('imgFiles').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; loadDataset(f.map(fileEntry), null); });
+$('imgInput').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; loadDataset(f.map(fileEntry), null); });
+
+// 遞迴走訪可寫入的資料夾，收集圖片、標記與類別檔（含所在資料夾的 handle，供寫回使用）
+async function walkDir(root) {
+  const out = [];
+  async function walk(d, path, parent) {
+    for await (const h of d.values()) {
+      if (h.kind === 'directory') { if (!h.name.startsWith('.')) await walk(h, [...path, h.name], d); continue; }
+      if (!IMG_EXT.test(h.name) && !/\.(txt|ya?ml|names)$/i.test(h.name)) continue;
+      out.push({ name: h.name, file: await h.getFile(), handle: h, dir: path.join('/'), parent: d, grand: parent });
+    }
+  }
+  await walk(root, [], null);
+  return out;
+}
+const joinPath = (dir, name) => dir ? `${dir}/${name}` : name;
+const isClassFile = n => /^data\.ya?ml$/i.test(n) || /^(classes|obj)\.(txt|names)$/i.test(n);
+const isLabelFile = n => /\.txt$/i.test(n) && !/^classes\.txt$/i.test(n);
+const fileStem = key => S.stems.get(key) ?? key;
+
+// 載入資料集：圖片＋（若有）標記與類別檔
+// 標記比對順序：同結構的 labels 資料夾（…/images/x.jpg ↔ …/labels/x.txt）→ 圖片旁邊 → 任何同名 .txt
+async function loadDataset(entries, root) {
+  const imgs = entries.filter(e => IMG_EXT.test(e.name));
+  if (!imgs.length) {
+    // 只拖進標記檔：套用到目前已開啟的圖片
+    if (entries.some(e => isLabelFile(e.name)) && S.keys.length) { await mergeLabels(entries); return; }
+    toast('沒有找到圖片檔（支援 jpg、png、bmp、gif、webp）'); return;
+  }
+  const dirtyN = [...S.docs.values()].filter(isDirty).length;
+  if (dirtyN && !confirm(`目前有 ${dirtyN} 張圖片的標記尚未儲存，開啟新的圖片會放棄這些修改，確定嗎？`)) return;
+  clearImageCache();
+  imgs.sort((a, b) => joinPath(a.dir, a.name).localeCompare(joinPath(b.dir, b.name), undefined, { numeric: true }));
+  S.images = new Map(); S.stems = new Map(); S.targets = new Map();
+  for (const e of imgs) {
+    const st = stem(e.name);
+    let key = st;
+    if (S.images.has(key)) key = joinPath(e.dir, st);           // 同名圖片在不同資料夾 → 鍵值加上路徑
+    for (let n = 2; S.images.has(key); n++) key = `${joinPath(e.dir, st)} (${n})`;
+    S.images.set(key, e.file); S.stems.set(key, st); S.targets.set(key, e);
+  }
+  const txts = entries.filter(e => isLabelFile(e.name));
+  const byPath = new Map(txts.map(t => [joinPath(t.dir, stem(t.name)), t]));
+  const byStem = new Map(); txts.forEach(t => byStem.has(stem(t.name)) || byStem.set(stem(t.name), t));
+  S.docs = new Map();
+  let nLbl = 0, bad = 0;
+  for (const [key, e] of S.targets) {
+    const st = S.stems.get(key);
+    const lblDir = e.dir.replace(/(^|\/)images$/i, '$1labels');
+    const t = byPath.get(joinPath(lblDir, st)) || byPath.get(joinPath(e.dir, st)) || byStem.get(st);
+    const doc = t ? makeDoc(key, await t.file.text(), t.file, t.handle) : makeDoc(key);
+    if (t) { nLbl++; bad += doc.bad; }
+    S.docs.set(key, doc);
+  }
+  S.keys = [...S.images.keys()];
+  S.rootDir = root; S.labelDir = null; S.classHandle = null;
+  // 類別檔：越靠近根目錄越優先，data.yaml 優先於 classes.txt
+  const cls = entries.filter(e => isClassFile(e.name))
+    .sort((a, b) => (a.dir ? a.dir.split('/').length : 0) - (b.dir ? b.dir.split('/').length : 0) || (/ya?ml$/i.test(b.name) - /ya?ml$/i.test(a.name)));
+  if (cls.length) {
+    setClasses(parseNames(await cls[0].file.text()));
+    const ct = cls.find(e => /^classes\.txt$/i.test(e.name) && e.handle);
+    S.classHandle = ct?.handle || null;
+  }
+  coverClasses();
+  updateSourceInfo(nLbl);
+  if (root && /^images$/i.test(root.name)) toast('你選的是 images 資料夾本身，新的標記會存在圖片旁邊；若要存到 labels，請改選上一層的資料集資料夾', 6000);
+  else if (bad) toast(`有 ${bad} 行格式錯誤的資料，儲存時會被移除`, 4000);
+  S.idx = -1; S.cur = null;
+  renderList();
+  if (S.keys.length) openImage(0); else renderAll();
+}
+function updateSourceInfo(nLbl) {
+  if (nLbl === undefined) nLbl = [...S.docs.values()].filter(d => d.hadFile).length;
+  const where = S.rootDir ? `寫回「${S.rootDir.name}」` : S.labelDir ? `存到「${S.labelDir.name}」` : FSA && !fsaFailed ? '首次儲存時選擇位置' : '儲存時下載';
+  $('imgInfo').textContent = `${S.images.size} 張圖片 · ${nLbl} 個標記檔 · ${where}`;
+  $('imgInfo').title = $('imgInfo').textContent;
+}
+
+// 把標記檔套用到目前開啟的圖片（用於選擇存放資料夾、只拖進標記檔時）
+// 該圖片若已有未儲存的標示，視為衝突：confirmConflict 為 true 時詢問是否覆寫
+async function mergeLabels(entries, { confirmConflict = false } = {}) {
+  const byStem = new Map();
+  for (const [key, st] of S.stems) (byStem.get(st) || byStem.set(st, []).get(st)).push(key);
+  const hits = [];
+  for (const t of entries.filter(e => isLabelFile(e.name))) for (const key of byStem.get(stem(t.name)) || []) hits.push([key, t]);
+  const conflicts = hits.filter(([k]) => isDirty(S.docs.get(k)));
+  if (conflicts.length && confirmConflict &&
+      !confirm(`這個資料夾中已有 ${conflicts.length} 個同名標記檔，而你在這些圖片上有尚未儲存的標示。\n按「確定」以你目前的標示覆寫檔案；按「取消」不使用這個資料夾。`)) return false;
+  let n = 0;
+  for (const [key, t] of hits) {
+    const doc = S.docs.get(key);
+    if (isDirty(doc)) { doc.handle = t.handle; doc.hadFile = true; continue; } // 保留目前標示，儲存時覆寫該檔
+    S.docs.set(key, makeDoc(key, await t.file.text(), t.file, t.handle)); n++;
+  }
+  const cf = entries.find(e => isClassFile(e.name));
+  if (cf && !S.classes.length) setClasses(parseNames(await cf.file.text()));
+  const ct = entries.find(e => /^classes\.txt$/i.test(e.name) && e.handle);
+  if (ct) S.classHandle = ct.handle;
+  coverClasses();
+  if (n) toast(`已載入 ${n} 個既有標記檔`);
+  updateSourceInfo(); renderList(); renderAll();
+  return true;
+}
+
+// ---- 拖放：可直接把圖片、標記檔或整個資料夾拖進視窗 ----
+// 遞迴讀取拖進來的資料夾（一般模式，唯讀）
+async function entriesToFiles(items) {
+  const out = [];
+  const readDir = dir => new Promise(res => {
+    const reader = dir.createReader(), all = [];
+    const next = () => reader.readEntries(batch => { if (!batch.length) res(all); else { all.push(...batch); next(); } }, () => res(all));
+    next();
+  });
+  // path：相對於拖進來的資料夾的路徑
+  async function walk(entry, path) {
+    if (entry.isFile) { const f = await new Promise(res => entry.file(res, () => res(null))); if (f) out.push({ name: f.name, file: f, handle: null, dir: path.join('/'), parent: null, grand: null }); }
+    else if (entry.isDirectory) for (const c of await readDir(entry)) await walk(c, c.isDirectory ? [...path, c.name] : path);
+  }
+  for (const en of items) if (en) await walk(en, []);
+  return out;
+}
+let dragDepth = 0;
+window.addEventListener('dragenter', e => { if (e.dataTransfer?.types.includes('Files')) { dragDepth++; $('dropHint').classList.add('on'); } });
+window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('dropHint').classList.remove('on'); } });
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', async e => {
+  e.preventDefault(); dragDepth = 0; $('dropHint').classList.remove('on');
+  const items = [...e.dataTransfer.items];
+  // 必須在 drop 事件當下取得 handle
+  const handleP = items.map(it => it.getAsFileSystemHandle?.() || null);
+  const entries = items.map(it => it.webkitGetAsEntry?.());
+  const plain = [...e.dataTransfer.files];
+  // 拖進單一資料夾且支援 File System Access：可寫入模式（存檔時會請求權限）
+  const handles = (await Promise.all(handleP.map(p => p?.catch(() => null)))).filter(Boolean);
+  if (handles.length === 1 && handles[0].kind === 'directory') { await loadDataset(await walkDir(handles[0]), handles[0]); return; }
+  const list = entries.some(Boolean) ? await entriesToFiles(entries) : plain.map(fileEntry);
+  if (!list.length) { toast('拖進來的內容沒有圖片或標記檔'); return; }
+  await loadDataset(list, null);
+});
+
+// 匯入／匯出類別
+$('btnImportCls').onclick = () => $('clsInput').click();
+$('clsInput').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const names = parseNames(await f.text());
+  if (!names.length) { toast('檔案中沒有類別名稱'); return; }
+  setClasses(names, true); coverClasses(); renderAll();
+  toast(`已匯入 ${names.length} 個類別`);
+});
+$('btnExportTxt').onclick = () => S.classes.length ? download('classes.txt', classesText()) : toast('尚未建立類別');
+$('btnExportYaml').onclick = () => S.classes.length ? download('data.yaml', yamlText()) : toast('尚未建立類別');
+
+// =====================================================================
+//  圖片載入與檢視（縮放、平移）
+// =====================================================================
+const vpEl = $('viewport'), svg = $('svg');
+
+// 載入圖片，依序嘗試三種方式，回傳可畫到 canvas 的點陣資料：
+// 1. createImageBitmap(file)：直接從檔案解碼，不經過任何網址，不受 CSP 的 img-src 限制（最可靠）
+// 2. blob: 網址＋Image
+// 3. data: 網址＋Image
+const PREVIEW_MAX = 2048; // 縮小版的最長邊（像素）
+async function loadImage(file) {
+  try {
+    const bmp = await createImageBitmap(file);
+    if (bmp.width) return { bmp, w: bmp.width, h: bmp.height, prev: await makePreview(bmp) };
+  } catch {}
+  const tryUrl = async url => { const img = new Image(); img.src = url; try { await img.decode(); return img.naturalWidth ? img : null; } catch { return null; } };
+  const blobUrl = URL.createObjectURL(file);
+  let img = await tryUrl(blobUrl);
+  URL.revokeObjectURL(blobUrl); // 已解碼完成，網址可以釋放
+  if (!img) {
+    const dataUrl = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(null); fr.readAsDataURL(file); });
+    if (dataUrl) img = await tryUrl(dataUrl);
+  }
+  return img ? { bmp: img, w: img.naturalWidth, h: img.naturalHeight, prev: await makePreview(img) } : null;
+}
+// 大圖另外產生縮小版：一般檢視時畫縮小版（快很多），放大到需要細節時才畫原圖
+async function makePreview(src) {
+  const w = src.naturalWidth || src.width, h = src.naturalHeight || src.height;
+  if (Math.max(w, h) <= PREVIEW_MAX) return null;
+  const k = PREVIEW_MAX / Math.max(w, h);
+  try { return await createImageBitmap(src, { resizeWidth: Math.round(w * k), resizeHeight: Math.round(h * k), resizeQuality: 'high' }); }
+  catch { return null; }
+}
+// 釋放快取項目的記憶體（目前顯示中的不釋放）
+const releaseImage = r => { if (!r || r.bmp === S.bitmap) return; r.bmp.close?.(); r.prev?.close?.(); };
+
+// 依目前的縮放與平移，把圖片畫到 canvas（每次縮放／平移／視窗改變時呼叫）
+function drawImage() {
+  const cv = $('imgCanvas'), r = vpEl.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const cw = Math.round(r.width * dpr), ch = Math.round(r.height * dpr);
+  if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+  if (!S.W || !S.cur) return;
+  const k = S.scale * dpr;
+  ctx.setTransform(k, 0, 0, k, -S.vp.x * k, -S.vp.y * k);
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, S.W, S.H);
+  if (!S.bitmap) return;
+  ctx.imageSmoothingEnabled = S.scale < 3; // 放很大時顯示清楚的像素格，方便對齊邊緣
+  ctx.imageSmoothingQuality = 'high';
+  // 螢幕上每個圖片像素小於縮小版的解析度時，用縮小版就足夠清楚
+  const usePrev = S.preview && k <= S.preview.width / S.W;
+  ctx.drawImage(usePrev ? S.preview : S.bitmap, 0, 0, S.W, S.H);
+}
+
+// ---- 圖片快取（LRU）：換圖時直接使用已解碼的圖片，不必每次重新解碼 ----
+const CACHE_MAX = 8;
+function getImage(key) {
+  const c = S.imgCache;
+  if (c.has(key)) { const p = c.get(key); c.delete(key); c.set(key, p); return p; } // 移到最新
+  const p = loadImage(S.images.get(key));
+  c.set(key, p);
+  // 超過上限時，淘汰最久沒用、且不是目前圖片與相鄰圖片的快取，並釋放記憶體
+  if (c.size > CACHE_MAX) {
+    const keep = new Set(neighbors(2).concat(S.cur, key));
+    for (const k of c.keys()) {
+      if (c.size <= CACHE_MAX) break;
+      if (keep.has(k)) continue;
+      const old = c.get(k); c.delete(k);
+      old.then(releaseImage);
+    }
+  }
+  return p;
+}
+function clearImageCache() {
+  for (const p of S.imgCache.values()) p.then(releaseImage);
+  S.imgCache.clear();
+}
+// 目前圖片前後各 n 張（依篩選後的清單），換圖方向的那一側優先
+function neighbors(n) {
+  const p = S.view.indexOf(S.cur), out = [];
+  if (p < 0) return out;
+  for (let d = 1; d <= n; d++) for (const s of [S.lastDir, -S.lastDir]) { const k = S.view[p + s * d]; if (k) out.push(k); }
+  return out;
+}
+// 閒置時預先解碼前後幾張
+function prefetch() {
+  const run = () => neighbors(2).forEach(k => { if (!S.imgCache.has(k)) getImage(k); });
+  (window.requestIdleCallback || (f => setTimeout(f, 30)))(run);
+}
+
+async function openImage(i) {
+  if (i < 0 || i >= S.keys.length) return;
+  const key = S.keys[i], file = S.images.get(key);
+  if (i !== S.idx) S.lastDir = i > S.idx ? 1 : -1;
+  // 自動儲存：在背景寫回上一張，不必等待
+  if (S.cur && S.cur !== key && $('autoSave').checked && canWrite() && isDirty(curDoc())) saveDoc(S.cur, { silent: true, allowPick: false });
+  const token = ++S.loadToken;
+  S.idx = i; S.cur = key; S.sel = -1; S.popover = false; S.drag = null;
+  ensureDoc(key);
+  markActiveInList(); renderNav();
+  const cached = S.imgCache.has(key);
+  const timer = cached ? 0 : setTimeout(() => $('loading').classList.add('on'), 120); // 超過 0.12 秒才顯示「載入中」
+  const res = await getImage(key);
+  clearTimeout(timer);
+  if (token !== S.loadToken) return; // 載入期間已切到別張
+  $('loading').classList.remove('on');
+  S.bitmap = res?.bmp || null; S.preview = res?.prev || null;
+  const sameSize = res && res.w === S.W && res.h === S.H;
+  S.W = res?.w || 640; S.H = res?.h || 480;
+  if (!res) toast(`圖片無法解碼：${file.name}（檔案可能損毀，或是瀏覽器不支援的格式，例如 .tif）`, 5000);
+  sameSize && S.keepView ? applyView() : fit(); // 同尺寸且使用者有縮放時，保留目前的檢視位置
+  renderAll();
+  prefetch();
+}
+
+// 依目前 viewBox 更新 SVG，並重算縮放比例
+function applyView(redraw = true) {
+  const r = vpEl.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  S.scale = r.width / S.vp.w;
+  S.vp.h = r.height / S.scale;
+  svg.setAttribute('viewBox', `${S.vp.x} ${S.vp.y} ${S.vp.w} ${S.vp.h}`);
+  drawImage();
+  if (redraw) renderBoxes(); // 控制點、文字大小依縮放比例調整
+  positionPopover(); renderStatus();
+}
+function fit() {
+  S.keepView = false;
+  const r = vpEl.getBoundingClientRect();
+  if (!S.W || !r.width) return;
+  const s = Math.min(r.width / S.W, r.height / S.H) * 0.94;
+  S.fitScale = s;
+  S.vp.w = r.width / s; S.vp.h = r.height / s;
+  S.vp.x = S.W / 2 - S.vp.w / 2; S.vp.y = S.H / 2 - S.vp.h / 2;
+  applyView();
+}
+// 以螢幕座標 (sx, sy) 為中心縮放
+function zoomAt(sx, sy, f) {
+  if (!S.W) return;
+  const r = vpEl.getBoundingClientRect();
+  const s = clamp(S.scale * f, S.fitScale * 0.25, 60);
+  const px = S.vp.x + sx / S.scale, py = S.vp.y + sy / S.scale;
+  S.vp.w = r.width / s; S.vp.x = px - sx / s; S.vp.y = py - sy / s;
+  S.keepView = true;
+  applyView();
+}
+const zoomCenter = f => { const r = vpEl.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, f); };
+new ResizeObserver(() => { if (!S.W) return; const r = vpEl.getBoundingClientRect(); const cx = S.vp.x + S.vp.w / 2, cy = S.vp.y + S.vp.h / 2; S.vp.w = r.width / S.scale; S.vp.x = cx - S.vp.w / 2; S.vp.y = cy - (r.height / S.scale) / 2; applyView(); }).observe(vpEl);
+vpEl.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = vpEl.getBoundingClientRect();
+  zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0015));
+}, { passive: false });
+
+// 螢幕座標 → 圖片像素座標
+function toImg(e) {
+  const r = vpEl.getBoundingClientRect();
+  const sx = e.clientX - r.left, sy = e.clientY - r.top;
+  return { x: S.vp.x + sx / S.scale, y: S.vp.y + sy / S.scale, sx, sy };
+}
+const toScreen = (x, y) => ({ x: (x - S.vp.x) * S.scale, y: (y - S.vp.y) * S.scale });
+
+// =====================================================================
+//  框的幾何運算
+// =====================================================================
+// 依新的上下左右邊界（0~1）更新框；多邊形依外接框等比例映射每個點
+function setBounds(b, o, l, t, r, btm) {
+  if (o.poly) {
+    const ol = o.x - o.w / 2, ot = o.y - o.h / 2;
+    const sx = o.w ? (r - l) / o.w : 1, sy = o.h ? (btm - t) / o.h : 1;
+    b.poly = o.poly.map((v, k) => k % 2 === 0 ? l + (v - ol) * sx : t + (v - ot) * sy);
+  }
+  b.x = (l + r) / 2; b.y = (t + btm) / 2; b.w = r - l; b.h = btm - t;
+  b.tok = null; // 標記為已修改，存檔時重新產生文字
+}
+// 套用拖曳：mode = 'move' 或方向（n、se、w…）；dx/dy 為像素位移
+function applyDelta(b, o, mode, dxPx, dyPx) {
+  let dx = dxPx / S.W, dy = dyPx / S.H;
+  let l = o.x - o.w / 2, r = o.x + o.w / 2, t = o.y - o.h / 2, btm = o.y + o.h / 2;
+  if (mode === 'move') {
+    dx = clamp(dx, -l, 1 - r); dy = clamp(dy, -t, 1 - btm);
+    l += dx; r += dx; t += dy; btm += dy;
+  } else {
+    const mw = 2 / S.W, mh = 2 / S.H; // 最小 2 px，不翻轉
+    if (mode.includes('w')) l = clamp(l + dx, 0, r - mw);
+    if (mode.includes('e')) r = clamp(r + dx, l + mw, 1);
+    if (mode.includes('n')) t = clamp(t + dy, 0, btm - mh);
+    if (mode.includes('s')) btm = clamp(btm + dy, t + mh, 1);
+  }
+  setBounds(b, o, l, t, r, btm);
+}
+const cloneBox = b => ({ ...b, poly: b.poly ? [...b.poly] : undefined, tok: b.tok ? [...b.tok] : null });
+
+// =====================================================================
+//  復原／重做（每張圖片各自一份）
+// =====================================================================
+function pushUndo(doc) {
+  doc.undo.push(JSON.stringify(doc.boxes));
+  if (doc.undo.length > 200) doc.undo.shift();
+  doc.redo = [];
+}
+function undo() {
+  const doc = curDoc(); if (!doc?.undo.length) return;
+  doc.redo.push(JSON.stringify(doc.boxes)); doc.boxes = JSON.parse(doc.undo.pop());
+  if (S.sel >= doc.boxes.length) S.sel = -1;
+  S.popover = false; renderAll();
+}
+function redo() {
+  const doc = curDoc(); if (!doc?.redo.length) return;
+  doc.undo.push(JSON.stringify(doc.boxes)); doc.boxes = JSON.parse(doc.redo.pop());
+  if (S.sel >= doc.boxes.length) S.sel = -1;
+  S.popover = false; renderAll();
+}
+
+// =====================================================================
+//  編輯動作
+// =====================================================================
+function select(i) {
+  const doc = curDoc();
+  if (!doc || i < 0 || i >= doc.boxes.length || S.hidden.has(doc.boxes[i].c)) i = -1;
+  if (i !== S.sel) S.popover = false;
+  S.sel = i;
+  if (i >= 0) S.active = doc.boxes[i].c;
+  renderAll();
+}
+function deleteSel() {
+  const doc = curDoc(); if (!doc || S.sel < 0) return;
+  pushUndo(doc); doc.boxes.splice(S.sel, 1);
+  S.sel = -1; S.popover = false; renderAll();
+}
+function duplicateSel() {
+  const doc = curDoc(), b = doc?.boxes[S.sel]; if (!b) return;
+  pushUndo(doc);
+  const nb = cloneBox(b);
+  applyDelta(nb, cloneBox(b), 'move', 12, 12);
+  doc.boxes.push(nb); S.sel = doc.boxes.length - 1; renderAll();
+}
+function nudge(dx, dy) {
+  const doc = curDoc(), b = doc?.boxes[S.sel]; if (!b) return;
+  // 連續微調合併成一步復原
+  if (Date.now() - S.lastNudge > 800) pushUndo(doc);
+  S.lastNudge = Date.now();
+  applyDelta(b, cloneBox(b), 'move', dx, dy); renderAll();
+}
+function cycleSel(d) {
+  const doc = curDoc(); if (!doc) return;
+  const vis = doc.boxes.map((_, i) => i).filter(i => !S.hidden.has(doc.boxes[i].c));
+  if (!vis.length) return;
+  const p = vis.indexOf(S.sel);
+  select(vis[p < 0 ? (d > 0 ? 0 : vis.length - 1) : (p + d + vis.length) % vis.length]);
+}
+function setTool(t) {
+  S.tool = t; S.drag = null;
+  vpEl.classList.toggle('tool-box', t === 'box');
+  $('tSelect').classList.toggle('on', t === 'select');
+  $('tBox').classList.toggle('on', t === 'box');
+  if (t === 'box' && !S.classes.length) { toast('請先在右側「類別」新增要標示的類別（例如：安全帽、頭）', 4000); $('newCls').focus(); }
+  renderUI(); renderStatus();
+}
+
+// =====================================================================
+//  滑鼠／觸控操作
+// =====================================================================
+svg.addEventListener('pointerdown', e => {
+  if (!S.cur || !S.W) return;
+  S.popover = false; positionPopover();
+  const p = toImg(e);
+  // 平移：中鍵、按住空白鍵，或選取工具在空白處拖曳
+  const startPan = () => { S.drag = { mode: 'pan', sx: e.clientX, sy: e.clientY, vx: S.vp.x, vy: S.vp.y }; vpEl.classList.add('panning'); };
+  if (e.button === 1 || (e.button === 0 && S.space)) { e.preventDefault(); startPan(); }
+  else if (e.button !== 0) return;
+  else {
+    const doc = curDoc();
+    const h = e.target.closest('[data-h]'), g = e.target.closest('g.obj');
+    if (h && S.sel >= 0) {
+      S.drag = { mode: h.dataset.h, i: S.sel, p0: p, orig: cloneBox(doc.boxes[S.sel]), moved: false };
+    } else if (S.tool === 'box') {
+      if (!S.classes.length) { toast('請先在右側「類別」新增要標示的類別', 3500); $('newCls').focus(); return; }
+      if (p.x < 0 || p.y < 0 || p.x > S.W || p.y > S.H) return;
+      S.drag = { mode: 'draw', p0: p, p1: p };
+    } else if (g) {
+      const i = +g.dataset.i;
+      if (i !== S.sel) select(i);
+      S.drag = { mode: 'move', i, p0: p, orig: cloneBox(doc.boxes[i]), moved: false };
+    } else {
+      if (S.sel >= 0) select(-1);
+      startPan();
+    }
+  }
+  svg.setPointerCapture(e.pointerId);
+});
+
+let raf = 0;
+const schedule = fn => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; fn(); }); };
+svg.addEventListener('pointermove', e => {
+  const p = toImg(e);
+  S.cursor = (p.x >= 0 && p.y >= 0 && p.x <= S.W && p.y <= S.H) ? p : null;
+  const d = S.drag;
+  if (!d) { schedule(() => { renderUI(); renderStatus(); }); return; }
+  if (d.mode === 'pan') {
+    S.vp.x = d.vx - (e.clientX - d.sx) / S.scale; S.vp.y = d.vy - (e.clientY - d.sy) / S.scale;
+    S.keepView = true;
+    applyView(false); return;
+  }
+  if (d.mode === 'draw') {
+    d.p1 = { x: clamp(p.x, 0, S.W), y: clamp(p.y, 0, S.H) };
+    schedule(() => { renderUI(); renderStatus(); }); return;
+  }
+  // 移動或縮放
+  const dx = p.x - d.p0.x, dy = p.y - d.p0.y;
+  if (!d.moved) { if (Math.hypot(dx, dy) * S.scale < 2) return; d.moved = true; pushUndo(curDoc()); }
+  applyDelta(curDoc().boxes[d.i], d.orig, d.mode, dx, dy);
+  schedule(() => { renderBoxes(); renderProps(); renderStatus(); });
+});
+
+function endDrag() {
+  const d = S.drag; if (!d) return;
+  S.drag = null; vpEl.classList.remove('panning');
+  if (d.mode === 'draw') {
+    const x1 = Math.min(d.p0.x, d.p1.x), x2 = Math.max(d.p0.x, d.p1.x);
+    const y1 = Math.min(d.p0.y, d.p1.y), y2 = Math.max(d.p0.y, d.p1.y);
+    if (x2 - x1 >= MIN_PX && y2 - y1 >= MIN_PX) {
+      const doc = curDoc(); pushUndo(doc);
+      const c = clamp(S.active, 0, S.classes.length - 1);
+      doc.boxes.push({ c, x: (x1 + x2) / 2 / S.W, y: (y1 + y2) / 2 / S.H, w: (x2 - x1) / S.W, h: (y2 - y1) / S.H, tok: null });
+      S.hidden.delete(c);
+      S.sel = doc.boxes.length - 1;
+      S.popover = S.classes.length > 1; // 只有一個類別時不需要快選
+    }
+    renderAll(); return;
+  }
+  if (d.mode !== 'pan' && d.moved) renderAll();
+}
+svg.addEventListener('pointerup', endDrag);
+svg.addEventListener('pointercancel', endDrag);
+svg.addEventListener('pointerleave', () => { if (!S.drag) { S.cursor = null; renderUI(); renderStatus(); } });
+
+// =====================================================================
+//  繪製：框
+// =====================================================================
+const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+function renderBoxes() {
+  const layer = $('layerBoxes'); layer.replaceChildren();
+  const doc = curDoc();
+  svg.classList.toggle('has-sel', S.sel >= 0);
+  if (!doc || !S.W) { renderUI(); return; }
+  const k = 1 / S.scale, W = S.W, H = S.H;
+  // 大框先畫、小框後畫（小框在上層才點得到），選取的框最上層
+  let order = doc.boxes.map((_, i) => i).filter(i => !S.hidden.has(doc.boxes[i].c));
+  order.sort((a, b) => doc.boxes[b].w * doc.boxes[b].h - doc.boxes[a].w * doc.boxes[a].h);
+  if (order.includes(S.sel)) order = [...order.filter(i => i !== S.sel), S.sel];
+  for (const i of order) {
+    const b = doc.boxes[i], col = colorOf(b.c), sel = i === S.sel;
+    const x = (b.x - b.w / 2) * W, y = (b.y - b.h / 2) * H, w = b.w * W, h = b.h * H;
+    const g = el('g', { class: 'obj' + (sel ? ' sel' : ''), 'data-i': i });
+    if (b.poly) {
+      const pts = []; for (let n = 0; n < b.poly.length; n += 2) pts.push(`${b.poly[n] * W},${b.poly[n + 1] * H}`);
+      g.append(el('polygon', { points: pts.join(' '), class: 'box', fill: col, stroke: col }));
+      if (sel) g.append(el('rect', { x, y, width: w, height: h, class: 'bbox' }));
+    } else {
+      g.append(el('rect', { x, y, width: w, height: h, class: 'box', fill: col, stroke: col }));
+    }
+    if (S.showText) {
+      // 類別標籤（固定螢幕大小）
+      const label = `${b.c} ${clsName(b.c)}`, fs = 12 * k, th = fs + 6 * k, tw = textW(label) * fs + 10 * k;
+      const ty = y - th < 0 ? y : y - th;
+      g.append(el('rect', { x, y: ty, width: tw, height: th, fill: col, class: 'chip', rx: 2 * k }));
+      const t = el('text', { x: x + 5 * k, y: ty + th - 5 * k, class: 'chip-t', style: `font-size:${fs}px` });
+      t.textContent = label; g.append(t);
+    }
+    if (sel) {
+      const hs = 9 * k;
+      const pos = { nw: [x, y], n: [x + w / 2, y], ne: [x + w, y], e: [x + w, y + h / 2], se: [x + w, y + h], s: [x + w / 2, y + h], sw: [x, y + h], w: [x, y + h / 2] };
+      for (const dir of HANDLES) {
+        const [hx, hy] = pos[dir];
+        const hd = el('rect', { class: 'handle', 'data-h': dir, x: hx - hs / 2, y: hy - hs / 2, width: hs, height: hs, stroke: col, rx: 1.5 * k });
+        hd.style.cursor = `${dir}-resize`;
+        g.append(hd);
+      }
+    }
+    layer.append(g);
+  }
+  renderUI();
+}
+
+// 繪製輔助層：十字準線、正在拉的框
+function renderUI() {
+  const layer = $('layerUI'); layer.replaceChildren();
+  if (!S.W) return;
+  const k = 1 / S.scale, d = S.drag;
+  if (d?.mode === 'draw') {
+    const x = Math.min(d.p0.x, d.p1.x), y = Math.min(d.p0.y, d.p1.y), w = Math.abs(d.p1.x - d.p0.x), h = Math.abs(d.p1.y - d.p0.y);
+    const col = colorOf(S.active);
+    layer.append(el('rect', { x, y, width: w, height: h, class: 'draft', style: `fill:${col};stroke:${col}` }));
+    const t = el('text', { x: x + w + 4 * k, y: y + h + 14 * k, class: 'size-t', style: `font-size:${12 * k}px;stroke-width:${3 * k}px` });
+    t.textContent = `${Math.round(w)}×${Math.round(h)}`; layer.append(t);
+  }
+  if (S.tool === 'box' && S.cursor && !(d && d.mode === 'pan')) {
+    const c = d?.mode === 'draw' ? d.p1 : S.cursor;
+    layer.append(el('line', { x1: c.x, y1: 0, x2: c.x, y2: S.H, class: 'cross' }));
+    layer.append(el('line', { x1: 0, y1: c.y, x2: S.W, y2: c.y, class: 'cross' }));
+  }
+}
+
+// 類別快選視窗：框選完成後出現在框的下方
+function positionPopover() {
+  const pop = $('popover'), doc = curDoc(), b = doc?.boxes[S.sel];
+  if (!S.popover || !b || S.drag) { pop.style.display = 'none'; return; }
+  pop.innerHTML = `<div class="pt">指定類別（按數字鍵或點選）</div><div class="opts">` + S.classes.map((n, i) =>
+    `<button data-c="${i}" class="${i === b.c ? 'cur' : ''}"><kbd>${i}</kbd><span class="sw" style="background:${colorOf(i)}"></span>${esc(n)}</button>`).join('') + '</div>';
+  pop.style.display = 'block';
+  const r = vpEl.getBoundingClientRect();
+  const p = toScreen((b.x - b.w / 2) * S.W, (b.y + b.h / 2) * S.H);
+  const pw = pop.offsetWidth, ph = pop.offsetHeight;
+  let left = clamp(p.x, 6, r.width - pw - 6), top = p.y + 8;
+  if (top + ph > r.height - 6) top = Math.max(6, toScreen(0, (b.y - b.h / 2) * S.H).y - ph - 8);
+  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+}
+$('popover').addEventListener('click', e => { const bt = e.target.closest('button[data-c]'); if (bt) applyClass(+bt.dataset.c); });
+$('popover').addEventListener('pointerdown', e => e.stopPropagation());
+
+// =====================================================================
+//  繪製：左側清單
+// =====================================================================
+function passFilter(key) {
+  const st = statusOf(S.docs.get(key));
+  if (S.filter === 'todo') return st === 'none';
+  if (S.filter === 'done') return st === 'done' || st === 'empty';
+  if (S.filter === 'dirty') return st === 'dirty';
+  return true;
+}
+function renderList() {
+  const q = $('search').value.trim().toLowerCase();
+  S.view = S.keys.filter(k => k.toLowerCase().includes(q) && passFilter(k));
+  const ul = $('list'), frag = document.createDocumentFragment();
+  ul.replaceChildren();
+  for (const k of S.view) {
+    const li = document.createElement('li'); li.dataset.key = k;
+    li.onclick = () => openImage(S.keys.indexOf(k));
+    fillListItem(li, k); frag.append(li);
+  }
+  ul.append(frag);
+  markActiveInList(); renderProgress(); renderNav();
+}
+function fillListItem(li, k) {
+  const doc = S.docs.get(k), st = statusOf(doc), n = doc?.boxes.length || 0;
+  const tip = { dirty: '未儲存', done: '已標記', empty: '背景圖（無物件）', none: '未標記' }[st];
+  li.innerHTML = `<span class="dot ${st}" title="${tip}"></span><span class="nm" title="${esc(k)}">${esc(k)}</span><span class="ct">${n ? n + ' 框' : st === 'empty' ? '背景' : ''}</span>`;
+  li.classList.toggle('active', k === S.cur);
+}
+function updateListItem(k) { const li = $('list').querySelector(`li[data-key="${CSS.escape(k)}"]`); if (li) fillListItem(li, k); renderProgress(); }
+function markActiveInList() {
+  $('list').querySelectorAll('li').forEach(li => li.classList.toggle('active', li.dataset.key === S.cur));
+  $('list').querySelector('li.active')?.scrollIntoView({ block: 'nearest' });
+}
+function renderProgress() {
+  const total = S.keys.length;
+  let done = 0;
+  for (const k of S.keys) { const d = S.docs.get(k), st = statusOf(d); if (st === 'done' || st === 'empty' || (st === 'dirty' && d.boxes.length)) done++; }
+  $('progTxt').textContent = `${done} / ${total} 已標記`;
+  $('progBar').style.width = total ? (done / total * 100) + '%' : 0;
+  const dirty = [...S.docs.values()].filter(isDirty).length;
+  const pill = $('savePill');
+  pill.className = 'pill' + (dirty ? ' dirty' : total ? ' ok' : '');
+  pill.textContent = dirty ? `● ${dirty} 張未儲存` : total ? '✓ 全部已儲存' : '—';
+}
+$('search').addEventListener('input', renderList);
+$('chips').addEventListener('click', e => {
+  const b = e.target.closest('button[data-f]'); if (!b) return;
+  S.filter = b.dataset.f;
+  $('chips').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  renderList();
+});
+
+// =====================================================================
+//  繪製：右側面板
+// =====================================================================
+function renderClasses() {
+  const ul = $('classList');
+  if (!S.classes.length) {
+    ul.innerHTML = `<li class="cls-empty" style="display:block;cursor:default"><div class="hint">還沒有類別。<br>請在下方輸入名稱新增，例如「安全帽」、「頭」，<br>或按「匯入」讀取 classes.txt／data.yaml。</div></li>`;
+    return;
+  }
+  const { total, here } = classUsage();
+  ul.innerHTML = S.classes.map((n, i) => {
+    const canDel = i === S.classes.length - 1 && !total[i];
+    return `<li data-c="${i}" class="${i === S.active ? 'active' : ''} ${S.hidden.has(i) ? 'off' : ''}" title="點擊：設為作用中類別（並套用到選取的框）；雙擊名稱：重新命名">
+      <kbd>${i}</kbd><input type="color" class="swc" data-act="color" value="${colorOf(i)}" title="點選更改顏色"><span class="nm">${esc(n)}</span>
+      <span class="n" title="本圖 / 全部">${here[i]} / ${total[i]}</span>
+      <button class="ib" data-act="eye" title="${S.hidden.has(i) ? '顯示' : '隱藏'}此類別">${S.hidden.has(i) ? '◌' : '◉'}</button>
+      <button class="ib" data-act="del" title="${canDel ? '刪除此類別' : '要刪除使用中或中間的類別，請按上方「⚙ 管理」'}" ${canDel ? '' : 'disabled'}>✕</button></li>`;
+  }).join('');
+}
+$('classList').addEventListener('click', e => {
+  const li = e.target.closest('li[data-c]'); if (!li) return;
+  const c = +li.dataset.c, act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'eye') {
+    S.hidden.has(c) ? S.hidden.delete(c) : S.hidden.add(c);
+    if (S.sel >= 0 && curDoc().boxes[S.sel].c === c && S.hidden.has(c)) S.sel = -1;
+    renderAll(); return;
+  }
+  if (act === 'del') { deleteClass(c); return; }
+  if (e.target.closest('input')) return;
+  applyClass(c);
+});
+$('classList').addEventListener('dblclick', e => {
+  const nm = e.target.closest('.nm'), li = e.target.closest('li[data-c]'); if (!nm || !li) return;
+  const c = +li.dataset.c;
+  nm.innerHTML = `<input value="${esc(S.classes[c])}" maxlength="40">`;
+  const inp = nm.querySelector('input'); inp.focus(); inp.select();
+  let done = false;
+  const commit = ok => { if (done) return; done = true; ok ? renameClass(c, inp.value) : renderClasses(); };
+  inp.onkeydown = ev => { if (ev.key === 'Enter') commit(true); if (ev.key === 'Escape') commit(false); ev.stopPropagation(); };
+  inp.onblur = () => commit(true);
+});
+// 右側清單直接改顏色：拖動時即時預覽，放開後記住
+$('classList').addEventListener('input', e => { if (e.target.matches('.swc')) { setColor(+e.target.closest('li').dataset.c, e.target.value, false); renderBoxes(); renderPreview(); } });
+$('classList').addEventListener('change', e => { if (e.target.matches('.swc')) { setColor(+e.target.closest('li').dataset.c, e.target.value); renderAll(); } });
+$('btnAddCls').onclick = () => { addClass($('newCls').value); $('newCls').value = ''; };
+$('newCls').addEventListener('keydown', e => { if (e.key === 'Enter') { addClass(e.target.value); e.target.value = ''; } });
+
+// =====================================================================
+//  類別管理視窗：更名、改顏色、調整順序、刪除（自動重新對應所有標記的類別編號）
+// =====================================================================
+let CM = []; // 編輯中的類別列：{ orig: 原編號(-1 為新增), name, color, count, del, to }
+function openClassManager() {
+  const { total } = classUsage();
+  CM = S.classes.map((n, i) => ({ orig: i, name: n, color: colorOf(i), count: total[i] || 0, del: false, to: 'del' }));
+  renderCM();
+  $('clsDlg').showModal();
+}
+function renderCM() {
+  const live = CM.filter(r => !r.del);
+  const names = live.map(r => r.name.trim());
+  $('cmBody').innerHTML = CM.map((r, i) => {
+    if (r.del) {
+      // 被刪除的類別：若有框，可選擇刪除這些框或改成其他類別
+      const opts = live.map(t => `<option value="${CM.indexOf(t)}" ${String(CM.indexOf(t)) === String(r.to) ? 'selected' : ''}>改為「${esc(t.name || '（未命名）')}」</option>`).join('');
+      return `<tr class="deleted" data-i="${i}"><td class="id">—</td><td colspan="3">將刪除「${esc(r.name || '（未命名）')}」
+        ${r.count ? `，原有 ${r.count} 個框：<select data-k="to"><option value="del" ${r.to === 'del' ? 'selected' : ''}>一併刪除這些框</option>${opts}</select>` : ''}</td>
+        <td class="ops"><button class="btn mini" data-op="undel">復原</button></td></tr>`;
+    }
+    const nid = live.indexOf(r), nm = r.name.trim();
+    const bad = !nm || names.indexOf(nm) !== names.lastIndexOf(nm);
+    const moved = r.orig >= 0 && r.orig !== nid;
+    return `<tr data-i="${i}"><td class="id"><b>${nid}</b>${moved ? `<br><small>原 ${r.orig}</small>` : r.orig < 0 ? '<br><small>新</small>' : ''}</td>
+      <td><input type="color" class="swc" data-k="color" value="${r.color}"></td>
+      <td><input class="nm ${bad ? 'err' : ''}" data-k="name" value="${esc(r.name)}" maxlength="40" placeholder="類別名稱" title="${bad ? '名稱不可空白或重複' : ''}"></td>
+      <td class="cnt">${r.count} 個框</td>
+      <td class="ops"><button class="ib" data-op="up" ${i === 0 ? 'disabled' : ''} title="上移">↑</button>
+        <button class="ib" data-op="down" ${i === CM.length - 1 ? 'disabled' : ''} title="下移">↓</button>
+        <button class="ib del" data-op="del" title="刪除">✕</button></td></tr>`;
+  }).join('') || '<tr><td colspan="5" class="hint">尚無類別，請按「＋ 新增類別」。</td></tr>';
+}
+$('cmBody').addEventListener('input', e => {
+  const tr = e.target.closest('tr[data-i]'); if (!tr) return;
+  const r = CM[+tr.dataset.i], k = e.target.dataset.k;
+  if (k === 'name') { r.name = e.target.value; e.target.classList.toggle('err', !r.name.trim()); }
+  if (k === 'color') r.color = e.target.value;
+});
+$('cmBody').addEventListener('change', e => {
+  const tr = e.target.closest('tr[data-i]'); if (!tr) return;
+  if (e.target.dataset.k === 'to') CM[+tr.dataset.i].to = e.target.value;
+  if (e.target.dataset.k === 'name') renderCM(); // 重新檢查名稱是否重複
+});
+$('cmBody').addEventListener('click', e => {
+  const op = e.target.closest('[data-op]')?.dataset.op, tr = e.target.closest('tr[data-i]'); if (!op || !tr) return;
+  const i = +tr.dataset.i, r = CM[i];
+  if (op === 'up' && i > 0) [CM[i - 1], CM[i]] = [CM[i], CM[i - 1]];
+  if (op === 'down' && i < CM.length - 1) [CM[i + 1], CM[i]] = [CM[i], CM[i + 1]];
+  if (op === 'del') { if (r.orig < 0) CM.splice(i, 1); else { r.del = true; r.to = 'del'; } }
+  if (op === 'undel') r.del = false;
+  // 有類別被刪除或移動時，指向它的「改為」選項要修正
+  CM.forEach(x => { if (x.del && x.to !== 'del' && (!CM[+x.to] || CM[+x.to].del)) x.to = 'del'; });
+  renderCM();
+});
+$('cmAdd').onclick = () => {
+  CM.push({ orig: -1, name: '', color: PALETTE.find(c => !CM.some(r => r.color === c)) || paletteAt(CM.length), count: 0, del: false, to: 'del' });
+  renderCM();
+  $('cmBody').querySelector('tr:last-child input.nm')?.focus();
+};
+$('cmClose').onclick = $('cmCancel').onclick = () => $('clsDlg').close();
+$('cmApply').onclick = () => {
+  const live = CM.filter(r => !r.del);
+  const names = live.map(r => r.name.trim());
+  if (names.some(n => !n)) { toast('類別名稱不可空白'); return; }
+  if (new Set(names).size !== names.length) { toast('類別名稱不可重複'); return; }
+  // 舊編號 → 新編號（-1 代表刪除該框）
+  const map = new Map();
+  for (const r of CM) if (r.orig >= 0) map.set(r.orig, r.del ? (r.to === 'del' ? -1 : live.indexOf(CM[+r.to])) : live.indexOf(r));
+  const removeN = CM.filter(r => r.del && r.to === 'del').reduce((a, r) => a + r.count, 0);
+  if (removeN && !confirm(`將一併刪除 ${removeN} 個框，確定嗎？\n（套用後可按「全部儲存」寫回，未儲存前仍可重新載入標記放棄變更）`)) return;
+  const remap = [...map].some(([a, b]) => a !== b);
+  let touched = 0;
+  if (remap) {
+    for (const doc of S.docs.values()) {
+      if (!doc.boxes.some(b => map.has(b.c) && map.get(b.c) !== b.c)) continue;
+      doc.boxes = doc.boxes.filter(b => map.get(b.c) !== -1);
+      for (const b of doc.boxes) {
+        const nc = map.get(b.c);
+        if (nc !== undefined && nc !== b.c) { b.c = nc; if (b.tok) b.tok[0] = String(nc); }
+      }
+      doc.undo = []; doc.redo = []; // 類別編號已改變，舊的復原紀錄不再適用
+      touched++;
+    }
+    S.hidden = new Set([...S.hidden].map(c => map.get(c)).filter(c => c >= 0));
+    S.active = Math.max(0, map.get(S.active) ?? 0);
+  }
+  const namesChanged = names.join('\n') !== S.classes.join('\n');
+  S.classes = names; S.colors = live.map(r => r.color);
+  if (namesChanged || remap) S.classesDirty = true;
+  S.active = clamp(S.active, 0, Math.max(0, S.classes.length - 1));
+  S.sel = -1; S.popover = false;
+  saveColorMap();
+  $('clsDlg').close();
+  renderList(); renderAll();
+  toast(touched ? `已更新類別，${touched} 張圖片的標記已重新對應，請按「全部儲存」寫回` : '已更新類別', 4000);
+};
+$('btnClsMgr').onclick = openClassManager;
+
+function renderObjects() {
+  const doc = curDoc(), ul = $('objList');
+  $('objCount').textContent = `${doc?.boxes.length || 0} 個`;
+  if (!doc || !doc.boxes.length) { ul.innerHTML = `<li class="hint" style="cursor:default">${S.cur ? '這張圖還沒有框。按 W 開始框選。' : '尚未開啟圖片'}</li>`; return; }
+  ul.innerHTML = doc.boxes.map((b, i) => `<li data-i="${i}" class="${i === S.sel ? 'sel' : ''} ${S.hidden.has(b.c) ? 'off' : ''}">
+    <span class="no">${i + 1}</span><span class="sw" style="background:${colorOf(b.c)}"></span>
+    <span class="nm">${b.c} ${esc(clsName(b.c))}${b.poly ? '（多邊形）' : ''}</span>
+    <span class="sz">${Math.round(b.w * S.W)}×${Math.round(b.h * S.H)}</span>
+    <button class="ib" data-del title="刪除">✕</button></li>`).join('');
+  ul.querySelector('li.sel')?.scrollIntoView({ block: 'nearest' });
+}
+$('objList').addEventListener('click', e => {
+  const li = e.target.closest('li[data-i]'); if (!li) return;
+  const i = +li.dataset.i;
+  if (e.target.closest('[data-del]')) { S.sel = i; deleteSel(); return; }
+  select(i === S.sel ? -1 : i);
+});
+
+function renderProps() {
+  const doc = curDoc(), b = doc?.boxes[S.sel], box = $('props');
+  if (!b) { box.innerHTML = '<div class="hint">點選圖上的框或「本圖物件」中的項目，可在這裡修改類別與精確座標，並查看比例 → 像素的換算過程。</div>'; return; }
+  const W = S.W, H = S.H, cx = b.x * W, cy = b.y * H, w = b.w * W, h = b.h * H;
+  const row = (k, f, r) => `<tr><td>${k}</td><td><span class="f">${f}</span>${r !== undefined ? ` = <b>${r}</b>` : ''}</td></tr>`;
+  // 若使用者正在輸入框中打字，避免打斷
+  if (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+  box.innerHTML = `
+    <div class="field"><label>類別</label><select id="pClass">${S.classes.map((n, i) => `<option value="${i}" ${i === b.c ? 'selected' : ''}>${i}：${esc(n)}</option>`).join('')}
+      ${b.c >= S.classes.length ? `<option selected>${b.c}（未定義）</option>` : ''}</select></div>
+    <div class="grid4">
+      <div><label>左上 X (px)</label><input type="number" id="pX" step="1" value="${r1(cx - w / 2)}"></div>
+      <div><label>左上 Y (px)</label><input type="number" id="pY" step="1" value="${r1(cy - h / 2)}"></div>
+      <div><label>寬 (px)</label><input type="number" id="pW" step="1" min="2" value="${r1(w)}"></div>
+      <div><label>高 (px)</label><input type="number" id="pH" step="1" min="2" value="${r1(h)}"></div>
+    </div>
+    <div class="code" title="這一行會寫入標記檔">${esc(lineOf(b))}</div>
+    <details ${b.poly ? '' : 'open'}><summary>比例 → 像素換算過程</summary><table class="calc">
+      ${row('圖片尺寸', `W = ${W}, H = ${H}`)}
+      ${row('中心 x', `${n6(b.x)} × ${W}`, `${r1(cx)} px`)}
+      ${row('中心 y', `${n6(b.y)} × ${H}`, `${r1(cy)} px`)}
+      ${row('寬 w', `${n6(b.w)} × ${W}`, `${r1(w)} px`)}
+      ${row('高 h', `${n6(b.h)} × ${H}`, `${r1(h)} px`)}
+      ${row('左上角', `(${r1(cx)} − ${r1(w)}/2, ${r1(cy)} − ${r1(h)}/2)`, `(${r1(cx - w / 2)}, ${r1(cy - h / 2)})`)}
+      ${row('右下角', `(${r1(cx)} + ${r1(w)}/2, ${r1(cy)} + ${r1(h)}/2)`, `(${r1(cx + w / 2)}, ${r1(cy + h / 2)})`)}
+      ${row('面積佔比', `${n6(b.w)} × ${n6(b.h)}`, `${(b.w * b.h * 100).toFixed(2)}%`)}
+    </table></details>`;
+  $('pClass').onchange = e => applyClass(+e.target.value);
+  const fromInputs = () => {
+    const x = +$('pX').value, y = +$('pY').value, ww = Math.max(2, +$('pW').value), hh = Math.max(2, +$('pH').value);
+    if ([x, y, ww, hh].some(isNaN)) return;
+    pushUndo(doc);
+    const l = clamp(x, 0, W - 2), t = clamp(y, 0, H - 2), r = clamp(x + ww, l + 2, W), btm = clamp(y + hh, t + 2, H);
+    setBounds(b, cloneBox(b), l / W, t / H, r / W, btm / H);
+    document.activeElement.blur(); renderAll();
+  };
+  for (const id of ['pX', 'pY', 'pW', 'pH']) {
+    $(id).onchange = fromInputs;
+    $(id).onkeydown = e => { if (e.key === 'Enter') fromInputs(); };
+  }
+}
+
+// 底部：標記檔內容（即時依目前的框產生）
+function renderPreview() {
+  const doc = curDoc(), body = $('pvBody');
+  $('pvName').textContent = doc ? `${doc.key}.txt${isDirty(doc) ? '  ● 未儲存' : doc.hadFile ? '' : '  （尚未建立檔案）'}` : '';
+  if (!doc) { body.innerHTML = '<div class="pv-empty">尚未開啟圖片</div>'; return; }
+  if (!doc.boxes.length) { body.innerHTML = `<div class="pv-empty">${doc.hadFile ? '標記檔是空的（背景圖，沒有任何物件）。' : '沒有任何框。'}</div>`; return; }
+  const top = body.scrollTop;
+  body.innerHTML = doc.boxes.map((b, i) => {
+    const col = colorOf(b.c), [c, ...rest] = lineOf(b).split(' ');
+    const toks = `<span class="tok t-c" style="background:${col}">${esc(c)}</span>` + rest.map((v, k) => `<span class="tok ${b.poly ? (k % 2 ? 't-wh' : 't-xy') : (k < 2 ? 't-xy' : 't-wh')}">${esc(v)}</span>`).join('');
+    const ex = b.poly ? `${esc(clsName(b.c))}｜多邊形 ${rest.length / 2} 個點`
+      : `${esc(clsName(b.c))}｜中心 (${r1(b.x * S.W)}, ${r1(b.y * S.H)}) px｜寬×高 ${r1(b.w * S.W)} × ${r1(b.h * S.H)} px`;
+    return `<div class="ln ${i === S.sel ? 'sel' : ''}" data-i="${i}"><span class="no">${i + 1}</span><span class="raw">${toks}</span><span class="ex">${b.tok ? '' : '✎ '}${ex}</span></div>`;
+  }).join('');
+  body.scrollTop = top;
+  body.querySelector('.ln.sel')?.scrollIntoView({ block: 'nearest' });
+}
+$('pvBody').addEventListener('click', e => { const ln = e.target.closest('.ln[data-i]'); if (ln) select(+ln.dataset.i); });
+$('pvHead').onclick = () => { const p = $('preview'); p.classList.toggle('collapsed'); $('pvTog').textContent = p.classList.contains('collapsed') ? '▸ 展開' : '▾ 收合'; };
+
+function renderStatus() {
+  const doc = curDoc(), c = S.cursor;
+  const tool = S.tool === 'box' ? `框選工具 · 作用類別 <b>${S.classes.length ? `${S.active} ${esc(clsName(S.active))}` : '（尚無類別）'}</b>` : '選取工具';
+  $('statusbar').innerHTML = [
+    tool,
+    c ? `<span class="mono">(${Math.round(c.x)}, ${Math.round(c.y)}) px · (${(c.x / S.W).toFixed(3)}, ${(c.y / S.H).toFixed(3)})</span>` : '<span class="mono">—</span>',
+    S.W ? `${S.W}×${S.H}` : '',
+    S.W ? `縮放 <b>${Math.round(S.scale * 100)}%</b>` : '',
+    doc ? `${S.idx + 1} / ${S.keys.length}` : '',
+  ].filter(Boolean).join('<span>·</span>');
+}
+
+function renderRail() {
+  const doc = curDoc();
+  $('bUndo').disabled = !doc?.undo.length;
+  $('bRedo').disabled = !doc?.redo.length;
+  $('bDel').disabled = $('bDup').disabled = S.sel < 0;
+  $('tText').classList.toggle('on', S.showText);
+}
+
+function updateAutoSaveUI() {
+  $('autoWrap').title = canWrite() ? '切換圖片時，自動把目前圖片的標記寫回檔案'
+    : FSA && !fsaFailed ? '勾選時會請你選擇標記存放的資料夾' : '此瀏覽器不支援直接寫檔，無法自動儲存（請用 Chrome／Edge）';
+}
+
+// 一次更新全部畫面
+function renderAll() {
+  $('emptyState').style.display = S.cur ? 'none' : 'grid';
+  renderBoxes(); positionPopover();
+  renderClasses(); renderObjects(); renderProps(); renderPreview(); renderStatus(); renderRail(); renderNav();
+  if (S.cur) updateListItem(S.cur); else renderProgress();
+}
+
+// =====================================================================
+//  儲存與匯出
+// =====================================================================
+// 是否已有可寫入的位置
+const canWrite = () => !!(S.rootDir || S.labelDir);
+// 用「開啟圖片」時，請使用者選擇標記存放資料夾（必須在使用者操作中呼叫），並載入該資料夾既有的標記
+async function ensureLabelDir() {
+  if (canWrite()) return true;
+  if (!FSA || fsaFailed) return false;
+  try {
+    toast('請選擇要存放標記檔（.txt）的資料夾', 4000);
+    const dir = await window.showDirectoryPicker({ id: 'yolo-annotate-labels', mode: 'readwrite' });
+    if (!(await mergeLabels(await walkDir(dir), { confirmConflict: true }))) return false;
+    S.labelDir = dir;
+    updateSourceInfo(); updateAutoSaveUI();
+    return true;
+  } catch (err) { if (err.name !== 'AbortError') fsaFailed = true; return false; }
+}
+// 確認有寫入權限（拖放進來的資料夾預設只有讀取權限）
+async function ensurePerm(h) {
+  if (!h.queryPermission) return;
+  if ((await h.queryPermission({ mode: 'readwrite' })) === 'granted') return;
+  if ((await h.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('未取得寫入權限');
+}
+async function writeFile(dirOrHandle, name, text) {
+  const h = name ? await dirOrHandle.getFileHandle(name, { create: true }) : dirOrHandle;
+  const w = await h.createWritable(); await w.write(text); await w.close();
+  return h;
+}
+// 新標記檔要建立在哪個資料夾：
+//   …/images/x.jpg → …/labels/（沒有就建立）；其他 → 圖片旁邊；用「開啟圖片」時 → 所選的存放資料夾
+async function targetDir(key) {
+  const e = S.targets.get(key);
+  if (e?.parent) {
+    const pn = e.dir.split('/').pop() || (S.rootDir?.name ?? '');
+    if (/^images$/i.test(pn) && e.grand) return e.grand.getDirectoryHandle('labels', { create: true });
+    return e.parent;
+  }
+  if (S.labelDir) return S.labelDir;
+  throw new Error('沒有可寫入的位置');
+}
+async function saveClassesFile() {
+  if (!S.classes.length || !S.classesDirty) return;
+  const dir = S.rootDir || S.labelDir;
+  if (!S.classHandle && !dir) return;
+  try { S.classHandle = await writeFile(S.classHandle || dir, S.classHandle ? null : 'classes.txt', classesText()); S.classesDirty = false; }
+  catch (err) { console.warn(err); }
+}
+// 儲存一張圖片的標記；回傳儲存方式（'write' / 'download' / null）
+async function saveDoc(key, { silent = false, allowPick = true } = {}) {
+  const doc = S.docs.get(key);
+  if (!doc || !isDirty(doc)) return null;
+  if (!canWrite() && allowPick) await ensureLabelDir();
+  const text = serialize(doc), name = `${fileStem(key)}.txt`;
+  let how = null;
+  if (canWrite()) {
+    try {
+      await ensurePerm(S.rootDir || S.labelDir);
+      doc.handle = doc.handle ? await writeFile(doc.handle, null, text) : await writeFile(await targetDir(key), name, text);
+      how = 'write';
+    } catch (err) { console.warn(err); if (!silent) toast('寫入失敗：' + err.message + '，改為下載', 4000); }
+  }
+  if (!how) { download(name, text); how = 'download'; }
+  const removedBad = doc.bad;
+  doc.saved = text; doc.hadFile = true; doc.bad = 0;
+  await saveClassesFile();
+  updateListItem(key);
+  if (key === S.cur) { renderPreview(); renderRail(); }
+  if (!silent) toast((how === 'write' ? `已儲存 ${name}` : `已下載 ${name}（請放到標記資料夾）`) + (removedBad ? `，並移除 ${removedBad} 行格式錯誤資料` : ''));
+  return how;
+}
+async function saveCurrent() {
+  if (!S.cur) return;
+  if (!isDirty(curDoc())) {
+    if (S.classesDirty && canWrite()) { await saveClassesFile(); toast('已儲存 classes.txt'); renderProgress(); }
+    else toast('目前圖片沒有需要儲存的變更');
+    return;
+  }
+  await saveDoc(S.cur);
+}
+// 全部儲存：只負責存檔（寫回標記資料夾；無法寫入時逐一下載），不會匯出 ZIP
+async function saveAll() {
+  const dirty = [...S.docs.values()].filter(isDirty);
+  if (!dirty.length && !S.classesDirty) { toast('沒有需要儲存的變更'); return; }
+  if (!canWrite()) await ensureLabelDir(); // 用「開啟圖片」時：請使用者選擇存放的資料夾
+  let w = 0, dl = 0;
+  for (const d of dirty) {
+    const how = await saveDoc(d.key, { silent: true, allowPick: false });
+    if (how === 'write') w++;
+    else if (how === 'download') { dl++; await new Promise(r => setTimeout(r, 250)); } // 間隔下載，避免瀏覽器擋掉
+  }
+  if (S.classesDirty && S.classes.length) {
+    if (canWrite()) await saveClassesFile();
+    else { download('classes.txt', classesText()); S.classesDirty = false; }
+  }
+  toast(w ? `已儲存 ${w} 個標記檔${dl ? `，另有 ${dl} 個以下載方式儲存` : ''}`
+    : dl ? `已下載 ${dl} 個標記檔，請放到標記資料夾（若瀏覽器詢問「下載多個檔案」請允許）` : '已儲存類別檔', 4000);
+  renderList(); renderAll();
+}
+
+// ---- 簡易 ZIP 產生器（不壓縮，免外部套件） ----
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = buf => { let c = 0xffffffff; for (let i = 0, n = buf.length; i < n; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+// files：[{ name, text } 或 { name, file }]；onProgress(已完成, 總數) 用來顯示進度
+async function makeZip(files, onProgress) {
+  const enc = new TextEncoder(), parts = [], central = [];
+  let offset = 0;
+  const now = new Date();
+  const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  let done = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name);
+    const data = f.file ? new Uint8Array(await f.file.arrayBuffer()) : enc.encode(f.text);
+    const crc = crc32(data);
+    onProgress?.(++done, files.length);
+    await new Promise(r => setTimeout(r, 0)); // 讓畫面有機會更新，不會卡住
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    parts.push(lh, name, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(10, 0, true); ch.setUint16(12, dosTime, true); ch.setUint16(14, dosDate, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true);
+    ch.setUint32(42, offset, true);
+    central.push(ch, name);
+    offset += 30 + name.length + data.length;
+  }
+  const cdSize = central.reduce((a, p) => a + p.byteLength, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end], { type: 'application/zip' });
+}
+// 匯出資料集 ZIP：images/（所有圖片）＋ labels/（標記檔，目前畫面上的內容）＋ classes.txt ＋ data.yaml
+// 匯出不會改變「已儲存／未儲存」狀態，需要寫回資料夾時請另外按「儲存」或「全部儲存」
+let exporting = false;
+async function exportZip() {
+  if (exporting) return;
+  if (!S.keys.length) { toast('尚未開啟圖片'); return; }
+  const imgs = S.keys.map(k => S.images.get(k));
+  const size = imgs.reduce((a, f) => a + f.size, 0);
+  if (size > 3.8e9) { toast('圖片總大小超過 3.8 GB，超出 ZIP 格式上限，請分批匯出', 5000); return; }
+  const docs = S.keys.map(k => S.docs.get(k)).filter(d => d && (d.hadFile || d.boxes.length || isDirty(d)));
+  const files = [
+    ...S.keys.map(k => { const f = S.images.get(k); return { name: `images/${k}${(f.name.match(/\.[^.]+$/) || [''])[0]}`, file: f }; }),
+    ...docs.map(d => ({ name: `labels/${d.key}.txt`, text: serialize(d) })),
+  ];
+  if (S.classes.length) files.push({ name: 'classes.txt', text: classesText() }, { name: 'data.yaml', text: yamlText() });
+  exporting = true; $('btnZip').disabled = true;
+  try {
+    const blob = await makeZip(files, (n, t) => { $('btnZip').textContent = `打包中 ${Math.round(n / t * 100)}%`; });
+    download('yolo_dataset.zip', blob, 'application/zip');
+    toast(`已匯出 yolo_dataset.zip：${imgs.length} 張圖片、${docs.length} 個標記檔（${(blob.size / 1048576).toFixed(1)} MB）`, 5000);
+  } catch (err) {
+    toast('匯出失敗：' + err.message, 5000);
+  } finally {
+    exporting = false; $('btnZip').disabled = false; $('btnZip').textContent = '⬇ 匯出 ZIP';
+  }
+}
+
+$('btnSave').onclick = saveCurrent;
+$('btnSaveAll').onclick = saveAll;
+$('btnZip').onclick = exportZip;
+window.addEventListener('beforeunload', e => { if ([...S.docs.values()].some(isDirty)) { e.preventDefault(); e.returnValue = ''; } });
+
+// =====================================================================
+//  工具列按鈕
+// =====================================================================
+$('tSelect').onclick = () => setTool('select');
+$('tBox').onclick = () => setTool('box');
+$('zIn').onclick = () => zoomCenter(1.25);
+$('zOut').onclick = () => zoomCenter(0.8);
+$('zFit').onclick = fit;
+$('bUndo').onclick = undo;
+$('bRedo').onclick = redo;
+$('bDel').onclick = deleteSel;
+$('bDup').onclick = duplicateSel;
+$('tText').onclick = () => { S.showText = !S.showText; renderAll(); };
+$('btnHelp').onclick = () => $('help').showModal();
+$('helpClose').onclick = () => $('help').close();
+// 點按鈕後移除焦點，避免按空白鍵時又觸發按鈕
+document.addEventListener('click', e => e.target.closest('button')?.blur());
+// 自動儲存：勾選時若還沒有可寫入的位置，直接請使用者選擇（勾選本身就是使用者操作，可以開啟選擇視窗）
+$('autoSave').addEventListener('change', async e => {
+  const cb = e.target; cb.blur();
+  if (!cb.checked) { toast('已關閉自動儲存'); return; }
+  if (!canWrite() && !(await ensureLabelDir())) {
+    cb.checked = false;
+    toast(FSA && !fsaFailed ? '未選擇存放資料夾，自動儲存未開啟' : '此瀏覽器不支援直接寫檔，無法自動儲存（請用 Chrome／Edge）', 4000);
+    return;
+  }
+  toast(`已開啟：切換圖片時自動儲存（${S.rootDir ? `寫回「${S.rootDir.name}」` : `存到「${S.labelDir.name}」`}）`, 3500);
+  // 勾選當下若目前圖片已有未儲存的標示，順便先存起來
+  if (S.cur && isDirty(curDoc())) saveDoc(S.cur, { silent: true, allowPick: false });
+});
+
+// =====================================================================
+//  前後張切換
+// =====================================================================
+function step(d) {
+  if (!S.view.length) return;
+  const p = S.view.indexOf(S.cur);
+  const next = S.view[clamp(p < 0 ? 0 : p + d, 0, S.view.length - 1)];
+  if (next !== S.cur) openImage(S.keys.indexOf(next));
+  else if (S.view.length > 1) toast(d > 0 ? '已經是最後一張' : '已經是第一張', 1200);
+}
+const goEdge = last => { if (S.view.length) openImage(S.keys.indexOf(S.view[last ? S.view.length - 1 : 0])); };
+// 更新畫布上的前後按鈕與頁碼列
+function renderNav() {
+  const p = S.view.indexOf(S.cur), n = S.view.length, has = !!S.cur;
+  const atStart = p <= 0, atEnd = p < 0 || p >= n - 1;
+  $('navPill').classList.toggle('on', has);
+  $('navPrev').disabled = $('pillPrev').disabled = $('pillFirst').disabled = !has || atStart;
+  $('navNext').disabled = $('pillNext').disabled = $('pillLast').disabled = !has || atEnd;
+  $('pillPg').textContent = p >= 0 ? `${p + 1} / ${n}` : `— / ${n}`;
+  $('pillFn').textContent = has ? S.images.get(S.cur)?.name || S.cur : '';
+  $('pillFn').title = $('pillFn').textContent;
+}
+$('navPrev').onclick = $('pillPrev').onclick = () => step(-1);
+$('navNext').onclick = $('pillNext').onclick = () => step(1);
+$('pillFirst').onclick = () => goEdge(false);
+$('pillLast').onclick = () => goEdge(true);
+for (const id of ['navPrev', 'navNext', 'navPill']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
+
+// =====================================================================
+//  鍵盤快捷鍵
+// =====================================================================
+// 數字鍵：類別 ≤ 10 個時立即套用；超過時可連按兩位數（0.6 秒內）
+function onDigit(dg) {
+  if (S.classes.length <= 10) { applyClass(+dg); return; }
+  S.digitBuf += dg; clearTimeout(S.digitTimer);
+  const v = +S.digitBuf;
+  if (S.digitBuf.length >= String(S.classes.length - 1).length || v * 10 >= S.classes.length) { S.digitBuf = ''; applyClass(v); return; }
+  toast(`類別 ${S.digitBuf}…`, 700);
+  S.digitTimer = setTimeout(() => { S.digitBuf = ''; applyClass(v); }, 600);
+}
+document.addEventListener('keydown', e => {
+  // 只有在「可輸入文字」的欄位中才停用快捷鍵（核取方塊、滑桿不擋）
+  const tag = e.target.tagName;
+  const typing = tag === 'SELECT' || tag === 'TEXTAREA' || (tag === 'INPUT' && !['checkbox', 'radio', 'range', 'button'].includes(e.target.type));
+  if (typing) { if (e.key === 'Escape') e.target.blur(); return; }
+  if ($('help').open) return;
+  const ctrl = e.ctrlKey || e.metaKey, k = e.key;
+  if (ctrl) {
+    const lk = k.toLowerCase();
+    if (lk === 's') { e.preventDefault(); e.shiftKey ? saveAll() : saveCurrent(); }
+    else if (lk === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+    else if (lk === 'y') { e.preventDefault(); redo(); }
+    else if (lk === 'd') { e.preventDefault(); duplicateSel(); }
+    else if (k.startsWith('Arrow') && S.sel >= 0) { // Ctrl+方向鍵微調 1 px，加 Shift 為 10 px
+      e.preventDefault();
+      const s = e.shiftKey ? 10 : 1;
+      nudge(...{ ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, -s], ArrowDown: [0, s] }[k]);
+    }
+    return;
+  }
+  if (k === ' ') { e.preventDefault(); if (!S.space) { S.space = true; vpEl.classList.add('space'); } return; }
+  if (/^[0-9]$/.test(k)) { e.preventDefault(); onDigit(k); return; }
+  switch (k.toLowerCase()) {
+    // 上一張：← ↑ A PageUp；下一張：→ ↓ D PageDown
+    case 'arrowleft': case 'arrowup': case 'a': case 'pageup': e.preventDefault(); step(-1); break;
+    case 'arrowright': case 'arrowdown': case 'd': case 'pagedown': e.preventDefault(); step(1); break;
+    case 'home': e.preventDefault(); goEdge(false); break;
+    case 'end': e.preventDefault(); goEdge(true); break;
+    case 'w': case 'b': setTool('box'); break;
+    case 'v': setTool('select'); break;
+    case 'delete': case 'backspace': e.preventDefault(); deleteSel(); break;
+    case 'escape': if (S.drag?.mode === 'draw') { S.drag = null; renderUI(); } else select(-1); break;
+    case 'tab': e.preventDefault(); cycleSel(e.shiftKey ? -1 : 1); break;
+    case 'f': fit(); break;
+    case '+': case '=': zoomCenter(1.25); break;
+    case '-': case '_': zoomCenter(0.8); break;
+    case 't': S.showText = !S.showText; renderAll(); break;
+    case '?': $('help').showModal(); break;
+  }
+});
+document.addEventListener('keyup', e => { if (e.key === ' ') { S.space = false; vpEl.classList.remove('space'); } });
+window.addEventListener('blur', () => { S.space = false; vpEl.classList.remove('space'); });
+
+// =====================================================================
+//  啟動
+// =====================================================================
+setTool('select');
+updateAutoSaveUI();
+renderList();
+renderAll();
+</script>
+</body>
+</html>
