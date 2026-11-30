@@ -22,6 +22,11 @@
   --border-color:#F472B6;--accent-primary:#EC4899;--accent-secondary:#14B8A6;--accent-third:#8B5CF6;--accent-warn:#EAB308;--accent-bad:#E11D48;
   --card-shadow:4px 4px 0px #F472B6;--card-border-width:2px;--code-bg:#3B0764;--code-text:#FDF4FF;--radius:18px;
 }
+:root[data-theme="dopamine"]{
+  --bg-main:#FEFCE8;--bg-card:#FFFFFF;--bg-soft:#E0F2FE;--bg-subtle:#E0F2FE;--text-main:#0C2D48;--text-muted:#335C7A;
+  --border-color:#38BDF8;--accent-primary:#0284C7;--accent-secondary:#F59E0B;--accent-third:#EC4899;--accent-warn:#F97316;--accent-bad:#E11D48;
+  --card-shadow:4px 4px 0px #FACC15;--card-border-width:2px;--code-bg:#0C2D48;--code-text:#F0F9FF;--radius:16px;
+}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{background:var(--bg-main);color:var(--text-main);font-family:"Noto Sans TC",system-ui,sans-serif;line-height:1.75;transition:background .3s,color .3s}
@@ -116,6 +121,33 @@ td code,p code,li code{background:var(--bg-soft);padding:1px 6px;border-radius:6
 .pm-panel{padding:14px 16px}
 .pm-kv{width:100%;font-family:"JetBrains Mono";font-size:.84rem}
 .pm-kv td,.pm-kv th{border:1px solid var(--border-color)}
+.doclink{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:700;font-size:.9rem;color:var(--accent-primary);background:var(--bg-card);border:var(--card-border-width) solid var(--accent-primary);box-shadow:var(--card-shadow);transition:.2s}
+.doclink:hover{background:var(--accent-primary);color:#fff}
+.doclink .dl-url{font-family:"JetBrains Mono";font-weight:400;font-size:.78rem;opacity:.8}
+.doclink .dl-dot{width:9px;height:9px;border-radius:50%;background:var(--accent-secondary);animation:dotpulse 1.6s infinite}
+.hdr-doc{font-size:.78rem;font-weight:700;text-decoration:none;padding:3px 9px;border-radius:999px;border:var(--card-border-width) solid var(--border-color);color:var(--accent-primary)}
+.hdr-doc:hover{border-color:var(--accent-primary)}
+.anat{background:var(--code-bg);color:var(--code-text);font-family:"JetBrains Mono",monospace;font-size:.84rem;padding:14px 16px;border-radius:12px;line-height:2;overflow-x:auto;white-space:nowrap}
+.an{padding:2px 6px;border-radius:6px;cursor:pointer;border:1px solid transparent;transition:.2s}
+.an[data-a="0"]{background:#F59E0B33;color:#FCD34D}.an[data-a="1"],.an[data-a="2"]{background:#38BDF833;color:#7DD3FC}
+.an[data-a="3"],.an[data-a="4"]{background:#A855F733;color:#D8B4FE}.an[data-a="5"]{background:#10B98133;color:#86EFAC}
+.an[data-a="6"]{background:#F472B633;color:#F9A8D4}.an[data-a="7"]{background:#10B98133;color:#86EFAC}
+.an:hover,.an.sel{border-color:#fff;box-shadow:0 0 0 3px #ffffff33}
+.an.sel{animation:dotpulse 1.4s infinite}
+.ver{font-family:"JetBrains Mono",monospace;font-size:.68rem;font-weight:400;color:var(--text-muted);opacity:.85;border:1px dashed var(--border-color);border-radius:6px;padding:0 6px;line-height:1.6}
+:root[data-theme="dopamine"] nav.tabs button.active{box-shadow:2px 2px 0 #FACC15}
+:root[data-theme="dopamine"] .hero h1{background:linear-gradient(90deg,#0284C7,#EC4899 55%,#F59E0B);-webkit-background-clip:text;background-clip:text;color:transparent}
+.top-inner{row-gap:8px}
+.top-inner .brand{order:1;flex:1}
+.top-inner .theme{order:2}
+nav.tabs{order:3;flex:1 1 100%;justify-content:center}
+nav.tabs button{padding:5px 12px;font-size:.84rem}
+.un{padding:2px 6px;border-radius:6px;cursor:pointer;border:1px solid transparent;transition:.2s}
+.un[data-u="0"]{background:#F59E0B33;color:#FCD34D}.un[data-u="1"]{background:#38BDF833;color:#7DD3FC}.un[data-u="2"]{background:#94A3B833;color:#E2E8F0}
+.un[data-u="3"]{background:#10B98133;color:#86EFAC}.un[data-u="4"]{background:#A855F733;color:#D8B4FE}.un[data-u="5"]{background:#F472B633;color:#F9A8D4}
+.un:hover,.un.sel{border-color:#fff;box-shadow:0 0 0 3px #ffffff33}
+.un.sel{animation:dotpulse 1.4s infinite}
+@media(max-width:860px){#rsTable{margin-bottom:10px}.grid2[style*='.75fr']{grid-template-columns:1fr!important}}
 .pager{display:flex;justify-content:space-between;margin-top:26px}
 .pager button{border:var(--card-border-width) solid var(--border-color);background:var(--bg-card);color:var(--text-main);padding:8px 16px;border-radius:10px;cursor:pointer;font:inherit}
 .pager button:hover{border-color:var(--accent-primary)}
@@ -126,12 +158,13 @@ footer{text-align:center;color:var(--text-muted);font-size:.82rem;padding:20px}
 
 <header class="top">
   <div class="top-inner">
-    <div class="brand"><span class="dot"></span>Decisions API</div>
+    <div class="brand"><span class="dot"></span>Decisions API <span class="ver" title="最後更新">2026.11.29.C</span> <a class="hdr-doc" href="https://aistudio.google.com/docs/decisions-api" target="_blank" rel="noopener" title="開啟官方文件">📘 官方文件 ↗</a></div>
     <nav class="tabs" id="tabs"></nav>
     <div class="theme" id="theme">
       <button data-t="day" class="active">☀️ 白天</button>
       <button data-t="night">🌙 黑夜</button>
       <button data-t="candy">🍬 糖果</button>
+      <button data-t="dopamine">🎨 多巴胺</button>
     </div>
   </div>
 </header>
@@ -139,6 +172,7 @@ footer{text-align:center;color:var(--text-muted);font-size:.82rem;padding:20px}
 <div class="hero">
   <h1>Gemini Decision 1 · Decisions API 互動教學</h1>
   <p class="sub">不生成文字、只回傳「機率」的判斷模型：是非題、單選題、評分題，一次最多 1,000 題。附 Colab 可直接執行的範例。</p>
+  <a class="doclink" href="https://aistudio.google.com/docs/decisions-api" target="_blank" rel="noopener"><span class="dl-dot"></span>📘 官方文件：Decisions API（Google AI Studio）<span class="dl-url">https://aistudio.google.com/docs/decisions-api</span> ↗</a>
   <div class="roadmap-card">
     <svg id="roadmap" viewBox="0 0 1000 150" role="img" aria-label="章節導覽">
       <defs>
@@ -155,7 +189,182 @@ footer{text-align:center;color:var(--text-muted);font-size:.82rem;padding:20px}
 
 <!-- ================= 1 ================= -->
 <section class="chap" id="c0">
-  <h2><span class="num">1</span>Decisions API 是什麼？</h2>
+  <h2><span class="num">1</span>先認識 API，再認識 Decisions API</h2>
+
+  <!-- A. 定義 -->
+  <div class="card">
+    <h3 style="margin-top:0">🔤 API 是什麼？</h3>
+    <p><b>API</b> 是 <b>A</b>pplication <b>P</b>rogramming <b>I</b>nterface 的縮寫，中文叫<b>「應用程式介面」</b>（也常譯為「應用程式介面／應用程式設計介面」）。它是一份<b>「程式和程式之間的溝通約定」</b>：規定你要送什麼樣的請求、對方會回什麼樣的結果。你不用知道對方內部怎麼寫，只要照約定送出請求就好。</p>
+    <div class="grid3">
+      <div><span class="pill p-blue">A · Application</span><p class="muted">應用程式：提供服務的一方（例如 Google 的 Gemini 伺服器），也可以是作業系統或函式庫。</p></div>
+      <div><span class="pill p-green">P · Programming</span><p class="muted">程式設計：API 是給「程式」呼叫的，不是給人用滑鼠點的介面。</p></div>
+      <div><span class="pill p-purple">I · Interface</span><p class="muted">介面：雙方約定好的「交接窗口」，只公開能用的功能，內部細節藏起來。</p></div>
+    </div>
+    <h4 style="margin:1rem 0 .3rem">🍽️ 餐廳比喻（點角色看說明）</h4>
+    <svg viewBox="0 0 960 230" style="width:100%;height:auto" id="restSvg">
+      <path d="M210 95 L400 95" stroke="var(--accent-primary)" stroke-width="3" fill="none" class="flow"/>
+      <path d="M560 95 L750 95" stroke="var(--accent-primary)" stroke-width="3" fill="none" class="flow"/>
+      <path d="M750 145 L560 145" stroke="var(--accent-secondary)" stroke-width="3" fill="none" class="flow"/>
+      <path d="M400 145 L210 145" stroke="var(--accent-secondary)" stroke-width="3" fill="none" class="flow"/>
+      <text x="305" y="84" text-anchor="middle" fill="var(--text-muted)" font-size="13">點餐（Request）</text>
+      <text x="655" y="84" text-anchor="middle" fill="var(--text-muted)" font-size="13">傳單進廚房</text>
+      <text x="655" y="170" text-anchor="middle" fill="var(--text-muted)" font-size="13">做好的菜</text>
+      <text x="305" y="170" text-anchor="middle" fill="var(--text-muted)" font-size="13">上菜（Response）</text>
+      <g class="rest" data-r="0" style="cursor:pointer"><circle cx="130" cy="120" r="78" fill="var(--bg-soft)" stroke="var(--accent-primary)" stroke-width="3"/><text x="130" y="112" text-anchor="middle" font-size="40">🧑‍💻</text><text x="130" y="148" text-anchor="middle" fill="var(--text-main)" font-weight="700" font-size="15">客人</text><text x="130" y="168" text-anchor="middle" fill="var(--text-muted)" font-size="12">你的程式（Colab）</text></g>
+      <g class="rest" data-r="1" style="cursor:pointer"><circle cx="480" cy="120" r="78" fill="var(--bg-soft)" stroke="var(--accent-warn)" stroke-width="3"/><text x="480" y="112" text-anchor="middle" font-size="40">🤵</text><text x="480" y="148" text-anchor="middle" fill="var(--text-main)" font-weight="700" font-size="15">服務生＋菜單</text><text x="480" y="168" text-anchor="middle" fill="var(--text-muted)" font-size="12">API</text></g>
+      <g class="rest" data-r="2" style="cursor:pointer"><circle cx="830" cy="120" r="78" fill="var(--bg-soft)" stroke="var(--accent-third)" stroke-width="3"/><text x="830" y="112" text-anchor="middle" font-size="40">👨‍🍳</text><text x="830" y="148" text-anchor="middle" fill="var(--text-main)" font-weight="700" font-size="15">廚房</text><text x="830" y="168" text-anchor="middle" fill="var(--text-muted)" font-size="12">Google 伺服器＋模型</text></g>
+      <g id="restRing"></g>
+    </svg>
+    <div class="result" id="restTxt"></div>
+  </div>
+
+  <!-- B. 協定 -->
+  <div class="card">
+    <h3 style="margin-top:0">📡 API 是哪一種協定？</h3>
+    <div class="callout info">✋ 常見誤解：<b>API 本身不是一種協定</b>，而是一份「介面約定」。真正負責把資料送過網路的是底層的<b>通訊協定</b>。現在最常見的 <b>Web API</b> 走的是 <b>HTTP／HTTPS 協定</b>，資料格式多用 <b>JSON</b>，設計風格多半是 <b>REST</b>。</div>
+    <div class="sim">
+      <div>
+        <p class="muted" style="margin-top:0">點右邊的分層，看 Decisions API 一次呼叫經過哪些「協定層」：</p>
+        <div class="result" id="stackTxt"></div>
+        <table style="margin-top:12px">
+          <tr><th>名稱</th><th>是什麼</th></tr>
+          <tr><td><b>HTTP / HTTPS</b></td><td>協定：網頁與 Web API 的請求／回應規則；HTTPS = HTTP + TLS 加密</td></tr>
+          <tr><td><b>REST</b></td><td>設計風格（不是協定）：用網址表示資源、用 GET/POST 等方法表示動作</td></tr>
+          <tr><td><b>SOAP</b></td><td>協定：以 XML 包裝訊息，常見於銀行、政府舊系統</td></tr>
+          <tr><td><b>GraphQL</b></td><td>查詢語言：前端自己指定要哪些欄位，通常也跑在 HTTP 上</td></tr>
+          <tr><td><b>gRPC</b></td><td>框架：用 HTTP/2 + Protocol Buffers 二進位格式，速度快，多用在伺服器之間</td></tr>
+          <tr><td><b>WebSocket</b></td><td>協定：建立長連線、雙向即時傳訊（聊天室、即時語音）</td></tr>
+        </table>
+      </div>
+      <svg viewBox="0 0 400 330" style="width:100%" id="stackSvg"></svg>
+    </div>
+    <p>👉 本講義的 <b>Decisions API = REST 風格 + HTTPS 協定 + JSON 格式</b>：用 <code>POST</code> 方法把 JSON 送到 <code>https://generativelanguage.googleapis.com/v1beta/decisions</code>。</p>
+  </div>
+
+  <!-- C. 作用 -->
+  <div class="card">
+    <h3 style="margin-top:0">🤝 API 在程式間的溝通扮演什麼角色？</h3>
+    <div class="grid3">
+      <div><span class="pill p-blue">📜 契約</span><p class="muted">雙方約定好「送什麼、回什麼」。只要約定不變，兩邊可以各自改寫、升級，彼此不受影響（解耦）。</p></div>
+      <div><span class="pill p-green">📦 黑盒子／抽象化</span><p class="muted">你不需要懂模型怎麼訓練、GPU 怎麼排程，只要會呼叫 <code>decisions.create()</code>。複雜度被藏在介面後面。</p></div>
+      <div><span class="pill p-purple">♻️ 重用</span><p class="muted">別人做好的功能（地圖、金流、AI 模型、天氣）直接拿來用，不必從頭開發。</p></div>
+      <div><span class="pill p-warn">🔐 安全與管控</span><p class="muted">只開放特定功能，用 API Key 辨識身分、計費、限制流量，不會讓外部直接碰資料庫。</p></div>
+      <div><span class="pill p-bad">🌐 跨平台整合</span><p class="muted">手機 App、網頁、Colab、伺服器排程，都能呼叫同一個 API，拿到一致的結果。</p></div>
+      <div><span class="pill p-blue">🧩 不只網路</span><p class="muted">廣義的 API 也包含函式庫與作業系統介面，例如 Python 的 <code>print()</code>、<code>open()</code> 就是在呼叫系統 API。</p></div>
+    </div>
+  </div>
+
+  <!-- D. 跨語言 -->
+  <div class="card">
+    <h3 style="margin-top:0">🌍 不同程式語言可以透過 API 溝通嗎？—— 可以！</h3>
+    <p>Web API 走的是 HTTP，資料用 JSON 這種<b>「與語言無關」的純文字格式</b>。只要能送 HTTP 請求、能讀寫 JSON 的語言都能呼叫，伺服器根本不知道（也不在乎）你用什麼語言寫。所以 Python 寫的 Colab、JavaScript 寫的網頁、Java 寫的 Android App，可以呼叫同一個 Decisions API。官方 SDK（如 <code>google-genai</code>）只是把這些 HTTP 細節包裝起來，讓你寫起來更方便。</p>
+    <div class="seg" id="langBtns"></div>
+    <svg viewBox="0 0 960 150" style="width:100%;height:auto" id="langSvg"></svg>
+    <div class="codebox"><div class="bar"><span id="langName"></span><button class="copy" data-target="langCode">📋 複製</button></div><pre id="langCode"></pre></div>
+    <p class="muted" style="font-size:.85rem">五種寫法送出的 JSON 內容完全相同，回傳的 JSON 也完全相同 —— 這就是 API「跨語言」的關鍵。</p>
+  </div>
+
+  <!-- E. 組成 -->
+  <div class="card">
+    <h3 style="margin-top:0">🧱 API 主要由哪些部分組成？（點請求中的彩色區塊）</h3>
+    <div class="anat" id="anat">
+      <div><span class="an" data-a="0">POST</span> <span class="an" data-a="1">https://generativelanguage.googleapis.com</span><span class="an" data-a="2">/v1beta/decisions</span></div>
+      <div><span class="an" data-a="3">x-goog-api-key: AIza••••••••</span></div>
+      <div><span class="an" data-a="4">Content-Type: application/json</span></div>
+      <div style="margin-top:8px"><span class="an" data-a="5">{ "model": "gemini-decision-1", "input": "...", "questions": {...} }</span></div>
+      <div style="margin-top:10px;border-top:1px dashed #475569;padding-top:8px">⬇ 回應</div>
+      <div><span class="an" data-a="6">HTTP/1.1 200 OK</span></div>
+      <div><span class="an" data-a="7">{ "answers": {...}, "usage": {...} }</span></div>
+    </div>
+    <div class="result" id="anatTxt"></div>
+    <table style="margin-top:14px">
+      <tr><th>組成</th><th>說明</th><th>Decisions API 的例子</th></tr>
+      <tr><td>① 端點（Endpoint）</td><td>基礎網址 + 路徑，指出「要找誰」</td><td><code>…googleapis.com/v1beta/decisions</code></td></tr>
+      <tr><td>② 方法（Method）</td><td>要做什麼動作：GET 讀取、POST 新增／送出、PUT/PATCH 修改、DELETE 刪除</td><td><code>POST</code></td></tr>
+      <tr><td>③ 標頭（Headers）</td><td>附加資訊：身分驗證、資料格式、語系等</td><td><code>x-goog-api-key</code>、<code>Content-Type</code></td></tr>
+      <tr><td>④ 參數（Parameters）</td><td>網址上的路徑參數或 <code>?key=value</code> 查詢參數</td><td>本 API 不需要</td></tr>
+      <tr><td>⑤ 請求本體（Body）</td><td>要送出的資料，通常是 JSON</td><td><code>model</code>、<code>input</code>、<code>questions</code></td></tr>
+      <tr><td>⑥ 回應（Response）</td><td>狀態碼 + 回應本體</td><td><code>200</code> + <code>answers</code>、<code>usage</code></td></tr>
+      <tr><td>⑦ 認證（Auth）</td><td>證明你是誰、有沒有權限、算誰的帳</td><td>API Key</td></tr>
+      <tr><td>⑧ 文件（Docs）</td><td>說明以上所有約定的「說明書」</td><td><a href="https://aistudio.google.com/docs/decisions-api" target="_blank" rel="noopener">官方文件</a></td></tr>
+    </table>
+    <h4 style="margin:1rem 0 .3rem">常見 HTTP 狀態碼</h4>
+    <table>
+      <tr><th>狀態碼</th><th>意思</th><th>在 Decisions API 中常見原因</th></tr>
+      <tr><td><span class="pill p-green">200</span></td><td>成功</td><td>正常回傳 answers</td></tr>
+      <tr><td><span class="pill p-warn">400</span></td><td>請求有問題</td><td>JSON 格式錯、type 拼錯、被安全過濾擋下</td></tr>
+      <tr><td><span class="pill p-warn">401 / 403</span></td><td>沒有權限</td><td>金鑰錯誤、沒帶金鑰</td></tr>
+      <tr><td><span class="pill p-warn">404</span></td><td>找不到</td><td>網址打錯、少了 v1beta</td></tr>
+      <tr><td><span class="pill p-warn">429</span></td><td>請求太頻繁</td><td>超過速率限制，稍等再試</td></tr>
+      <tr><td><span class="pill p-bad">500 / 503</span></td><td>伺服器端錯誤</td><td>對方暫時故障，不是你的錯，稍後重試</td></tr>
+    </table>
+  </div>
+
+  <!-- F. API / URL / URI / Router -->
+  <div class="card">
+    <h3 style="margin-top:0">🧭 API、URL、URI、Router 怎麼分？</h3>
+    <table>
+      <tr><th style="width:13%">名詞</th><th style="width:27%">英文全文／中文</th><th>一句話說明</th><th style="width:28%">例子</th></tr>
+      <tr><td><span class="pill p-blue">API</span></td><td>Application Programming Interface<br>應用程式介面</td><td>整套服務的「溝通約定」：有哪些功能、怎麼呼叫、回傳什麼。範圍最大。</td><td>Gemini API、Decisions API</td></tr>
+      <tr><td><span class="pill p-purple">URI</span></td><td>Uniform Resource Identifier<br>統一資源<b>識別</b>符</td><td>任何能「唯一識別」某個資源的字串。可以是位址（URL），也可以只是名字（URN）。</td><td><code>urn:isbn:9789573317241</code>、<code>/v1beta/decisions</code></td></tr>
+      <tr><td><span class="pill p-green">URL</span></td><td>Uniform Resource Locator<br>統一資源<b>定位</b>符</td><td>URI 的一種，而且告訴你「去哪裡、用什麼方式」拿到資源，也就是完整網址。</td><td><code>https://generativelanguage.googleapis.com/v1beta/decisions</code></td></tr>
+      <tr><td><span class="pill p-warn">Router</span></td><td>Router（不是縮寫）<br>路由器／路由</td><td>伺服器裡的「分派員」：看請求的<b>方法 + 路徑</b>，決定交給哪個函式處理。</td><td><code>POST /v1beta/decisions</code> → <code>create_decision()</code></td></tr>
+      <tr><td><span class="pill p-bad">Endpoint</span></td><td>Endpoint<br>端點</td><td>一個可以被呼叫的位置：<b>方法 + URL</b> 的組合。Router 就是在管理很多個 Endpoint。</td><td><code>POST …/v1beta/decisions</code></td></tr>
+    </table>
+
+    <div class="grid2" style="margin-top:14px">
+      <div>
+        <h4 style="margin:.2rem 0 .3rem">📮 郵局比喻</h4>
+        <ul>
+          <li><b>API</b> = 郵局的整套服務規則（能寄什麼、怎麼填單、多少錢）</li>
+          <li><b>URI</b> = 任何能認出「是哪一個」的標識：地址也行，身分證字號也行</li>
+          <li><b>URL</b> = 完整收件地址：哪個城市、哪條路、幾號（能真的送到）</li>
+          <li><b>Router</b> = 郵局裡的分信員：看地址把信丟到正確的櫃台</li>
+          <li><b>Endpoint</b> = 某一個櫃台（例如「掛號信櫃台」）</li>
+        </ul>
+      </div>
+      <div>
+        <h4 style="margin:.2rem 0 .3rem">🔵 URI 與 URL 的包含關係</h4>
+        <svg viewBox="0 0 420 210" style="width:100%">
+          <ellipse cx="210" cy="108" rx="195" ry="92" fill="var(--accent-third)" fill-opacity=".10" stroke="var(--accent-third)" stroke-width="2.5"/>
+          <text x="210" y="32" text-anchor="middle" fill="var(--accent-third)" font-weight="900" font-size="16">URI（識別）</text>
+          <ellipse cx="128" cy="118" rx="92" ry="58" fill="var(--accent-secondary)" fill-opacity=".18" class="breathe" stroke="var(--accent-secondary)" stroke-width="2.5"/>
+          <text x="128" y="108" text-anchor="middle" fill="var(--text-main)" font-weight="900" font-size="15">URL（定位）</text>
+          <text x="128" y="130" text-anchor="middle" fill="var(--text-muted)" font-size="11">https://…/decisions</text>
+          <text x="128" y="148" text-anchor="middle" fill="var(--text-muted)" font-size="11">gs://bucket/a.pdf</text>
+          <ellipse cx="310" cy="118" rx="72" ry="46" fill="var(--accent-warn)" fill-opacity=".15" stroke="var(--accent-warn)" stroke-width="2.5"/>
+          <text x="310" y="112" text-anchor="middle" fill="var(--text-main)" font-weight="900" font-size="15">URN（名稱）</text>
+          <text x="310" y="132" text-anchor="middle" fill="var(--text-muted)" font-size="11">urn:isbn:…</text>
+          <circle cx="395" cy="40" r="5" fill="var(--accent-third)" class="blink"/>
+        </svg>
+        <p class="muted" style="font-size:.88rem;margin:0">所有 URL 都是 URI，但不是所有 URI 都是 URL。日常寫程式時兩者常混用；API 文件裡說的「URI」常常只指路徑那一段，例如 <code>/v1beta/decisions</code>。</p>
+      </div>
+    </div>
+
+    <h4 style="margin:1rem 0 .3rem">🔍 互動：拆解一個完整 URL（點彩色區塊）</h4>
+    <div class="anat" id="urlAnat">
+      <span class="un" data-u="0">https</span>://<span class="un" data-u="1">generativelanguage.googleapis.com</span>:<span class="un" data-u="2">443</span><span class="un" data-u="3">/v1beta/decisions</span>?<span class="un" data-u="4">alt=json</span>#<span class="un" data-u="5">answers</span>
+    </div>
+    <div class="result" id="urlTxt"></div>
+
+    <h4 style="margin:1rem 0 .3rem">🎛️ 模擬器 G：Router 怎麼分派請求？</h4>
+    <p class="muted">下面是一份<b>教學用的示意路由表</b>（不是 Google 的實際程式）。選擇方法、輸入路徑，看看 Router 會把請求交給誰。</p>
+    <div class="sim" style="align-items:start">
+      <div class="ctrl">
+        <label>HTTP 方法</label>
+        <div class="seg" id="rtM"><button class="on">POST</button><button>GET</button><button>DELETE</button></div>
+        <label for="rtP">路徑（URI）</label>
+        <input id="rtP" value="/v1beta/decisions" style="width:100%;font:inherit;font-family:'JetBrains Mono',monospace;font-size:.9rem;padding:8px 10px;border-radius:8px;border:var(--card-border-width) solid var(--border-color);background:var(--bg-card);color:var(--text-main)">
+        <div class="seg" id="rtEx" style="margin-top:8px"></div>
+        <div class="result" id="rtRes"></div>
+      </div>
+      <svg viewBox="0 0 440 300" style="width:100%" id="rtSvg"></svg>
+    </div>
+    <div class="codebox"><div class="bar"><span>Router 的樣子：用 Python FastAPI 寫一個迷你版（示意）</span><button class="copy" data-target="rtCode">📋 複製</button></div><pre id="rtCode"></pre></div>
+    <div class="callout">⚠️ 別搞混：家裡的「Wi-Fi 路由器」也叫 Router，但那是<b>網路硬體</b>，負責把封包送到正確的電腦；API 的 Router 是<b>伺服器程式裡的一段邏輯</b>，負責把請求送到正確的函式。另外像第 2 章提到的 Laya 也有「Router」，指的是把請求分派給合適的模型，概念相同：看條件、做分派。</div>
+  </div>
+
+  <h2 style="margin-top:1.6rem">📍 那 Decisions API 是什麼？</h2>
   <div class="card">
     <p>Decisions API 讓你把文字、PDF、音訊、圖片或影片丟進去，再問它一組<b>封閉式問題</b>（是非、單選、評分）。模型是 <code>gemini-decision-1</code>，回傳的不是一段文字，而是<b>校準過的機率</b>，程式可以直接拿來 <code>if</code> 判斷、排序或分流。</p>
     <div class="grid3">
@@ -229,11 +438,200 @@ footer{text-align:center;color:var(--text-muted);font-size:.82rem;padding:20px}
       <tr><td>適合</td><td>摘要、寫作、對話</td><td>分類、篩選、批改、品質檢查、路由</td></tr>
     </table>
   </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">🏎️ 決策模型為什麼比傳統 LLM 快？—— 技術與架構拆解</h3>
+    <div class="callout info">📌 先說明：Google 與 TypeSafe 都沒有公開 Gemini Decision 1、Jev 的內部架構。以下以<b>開源決策模型 Laya</b> 與相關技術報告為例，說明這類模型「為什麼能快」的共通原理。</div>
+
+    <h4 style="margin:1rem 0 .3rem">① 一般 LLM 的時間花在哪？「讀題」快，「寫答案」慢</h4>
+    <p>生成式 LLM 的一次呼叫分成兩個階段：</p>
+    <ul>
+      <li><b>Prefill（讀入）</b>：把整段輸入一次丟進 GPU 平行計算，速度很快。</li>
+      <li><b>Decode（逐字生成）</b>：<b>自迴歸</b>，每產生 1 個 token 都要把整個模型再跑一次，而且下一個字必須等上一個字算完，無法平行。回答 100 個字，就要跑 100 次模型。這一段通常佔掉大部分時間，而且每一步都要從記憶體重新讀取數十億個權重，GPU 大多在「等資料」而不是在計算。</li>
+    </ul>
+    <p>決策模型的核心想法是：<b>答案空間事先固定（是／否、選項、量尺），那就根本不需要 Decode。</b>只做 Prefill，一次前向計算（single forward pass）就直接算出機率。</p>
+
+    <h4 style="margin:1rem 0 .3rem">② 架構對照（切換看兩種流程）</h4>
+    <div class="seg" id="archBtns"><button data-m="llm" class="on">🐢 生成式 LLM</button><button data-m="dec">⚡ 決策模型</button></div>
+    <svg viewBox="0 0 960 260" style="width:100%;height:auto" id="archSvg"></svg>
+    <div class="result" id="archTxt"></div>
+
+    <h4 style="margin:1rem 0 .3rem">③ 快的六個原因</h4>
+    <div class="grid3">
+      <div><span class="pill p-blue">1 非自迴歸</span><p class="muted">不逐字生成，一次前向計算就輸出答案；延遲只跟「輸入長度」有關，跟「答案長度」無關。Laya 在 GPU 上一次約 33～38 毫秒。</p></div>
+      <div><span class="pill p-green">2 固定答案空間 + 專用輸出頭</span><p class="muted">模型最後接上「選擇／評分／是非」三種專用預測頭（typed heads），直接輸出每個選項的機率，不必從幾萬個詞彙裡挑字。</p></div>
+      <div><span class="pill p-purple">3 多題共用一次編碼</span><p class="muted">共用的 input 只編碼一次，各題目的頭各自讀取結果，1 題和 50 題的時間差距很小；LLM 則常要一題一題問。</p></div>
+      <div><span class="pill p-warn">4 模型小很多</span><p class="muted">Laya 用 ModernBERT-large（約 4.2 億參數）當編碼器；生成式 LLM 動輒數百億參數。參數少，計算量和記憶體搬運都少。</p></div>
+      <div><span class="pill p-bad">5 雙向注意力的編碼器</span><p class="muted">像 BERT 一樣每個字同時看前後文，一次就理解整段；不需要維護生成用的 KV 快取，也沒有逐步取樣。</p></div>
+      <div><span class="pill p-blue">6 不用後處理</span><p class="muted">輸出就是結構化的數字，不需要 JSON 解析、正規表示式抓答案、重試格式錯誤，整條流程的「隱藏時間」也省掉了。</p></div>
+    </div>
+
+    <h4 style="margin:1rem 0 .3rem">④ 選項機率怎麼算出來？（以「指標式決策頭」為例）</h4>
+    <p>有一篇技術報告的做法：在輸入中放一個特殊的<b>「決策標記」</b>，並在每個選項後面放一個<b>「選項標記」</b>。模型跑完一次後，拿決策標記的向量當 <b>Query</b>、各選項標記的向量當 <b>Key</b>，算內積再做 <b>softmax</b>，就得到每個選項的機率 —— 跟 Attention 的算法一模一樣，只是用來「挑選項」。</p>
+    <div class="codebox"><div class="bar"><span>概念公式（示意）</span><button class="copy" data-target="ptrF">📋 複製</button></div><pre id="ptrF"></pre></div>
+
+    <h4 style="margin:1rem 0 .3rem">🎛️ 模擬器 F：延遲比較（教學示意數字）</h4>
+    <p class="muted">假設：LLM 讀入 8,000 token/秒、生成 30 token/秒；小型決策模型讀入 40,000 token/秒、每次固定 15 毫秒額外開銷。實際數字依模型與硬體而異。</p>
+    <div class="sim">
+      <div class="ctrl">
+        <label>輸入長度（token）：<span class="val" id="lfIv"></span></label>
+        <input type="range" id="lfI" min="100" max="8000" step="100" value="800">
+        <label>LLM 回答長度（token）：<span class="val" id="lfOv"></span></label>
+        <input type="range" id="lfO" min="1" max="300" step="1" value="40">
+        <label>題目數：<span class="val" id="lfQv"></span></label>
+        <input type="range" id="lfQ" min="1" max="20" step="1" value="5">
+        <div class="seg" id="lfMode" style="margin-top:10px"><button data-m="seq" class="on">LLM 一題一題問</button><button data-m="one">LLM 一次問完全部</button></div>
+        <div class="result" id="lfRes"></div>
+      </div>
+      <svg viewBox="0 0 420 250" style="width:100%" id="lfSvg"></svg>
+    </div>
+
+    <h4 style="margin:1rem 0 .3rem">⚖️ 代價是什麼？</h4>
+    <table>
+      <tr><th>快的原因</th><th>付出的代價</th></tr>
+      <tr><td>答案空間固定</td><td>不能寫解釋、摘要、程式碼；開放式問題仍要用生成式 LLM</td></tr>
+      <tr><td>不逐步推理</td><td>不擅長需要多步驟計算的題目（算術、計數、日期比較）</td></tr>
+      <tr><td>模型較小</td><td>知識與理解深度有限，複雜或冷門題目準確度可能較低</td></tr>
+      <tr><td>輸入長度有限（Laya 為 512 token）</td><td>長文件要切段；Gemini Decision 1 則放寬到 262,144 token</td></tr>
+    </table>
+    <p class="muted" style="font-size:.85rem">參考：<a href="https://pypi.org/project/laya/" target="_blank" rel="noopener">Laya（PyPI）</a> · <a href="https://huggingface.co/convaiinnovations/laya" target="_blank" rel="noopener">Laya（Hugging Face）</a> · <a href="https://arxiv.org/pdf/2610.33775" target="_blank" rel="noopener">The Hitchhiker's Guide to System 1 Models</a> · <a href="https://arxiv.org/pdf/2611.12311" target="_blank" rel="noopener">MNN-Pocket-0.3B Technical Report</a></p>
+  </div>
+</section>
+
+<!-- ================= Jev & Jevons ================= -->
+<section class="chap" id="cJ">
+  <h2><span class="num">2</span>決策模型的起點：Jev 與傑文斯悖論</h2>
+
+  <div class="card">
+    <h3 style="margin-top:0">🕰️ 決策模型時間軸（點節點看說明）</h3>
+    <svg viewBox="0 0 960 190" style="width:100%;height:auto" id="tlSvg"></svg>
+    <div class="result" id="tlTxt"></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">🥇 Jev：第一個「決策模型」</h3>
+    <p><b>Jev</b> 是舊金山新創 <b>TypeSafe AI</b> 在 2026 年 9 月中推出的模型，被視為「決策模型（decision model）」這個新類別的開創者。TypeSafe 自己稱它為 <b>System One 模型</b>，名稱借用康納曼《快思慢想》裡「快速、直覺」的系統 1：一次計算就回傳帶機率的判斷，不寫出推理過程。</p>
+    <div class="grid2">
+      <div>
+        <h4 style="margin:.4rem 0">它和 Gemini Decision 1 很像</h4>
+        <ul>
+          <li>題型同樣是 <code>noul</code>（是非）、<code>choice</code>（單選）、<code>score</code>（評分）—— Gemini 的 <code>"noul"</code> 這個奇怪的名字，就是跟 Jev 用同一套命名</li>
+          <li>只收輸入 token 的錢，輸出免費</li>
+          <li>多題平行評估，題目多了延遲也幾乎不變</li>
+          <li>以 RLCD（校準決策強化學習）訓練，目標是讓「信心越高，越可能答對」（廠商說法，尚無公開論文）</li>
+        </ul>
+      </div>
+      <div>
+        <h4 style="margin:.4rem 0">Jev 的限制</h4>
+        <ul>
+          <li>只吃文字（與 JSON），不支援圖片、音訊、影片</li>
+          <li>不會寫文章、寫程式；開放式文字仍要交給生成式模型</li>
+          <li>不適合計數、算術、日期比較 —— 這些交給程式</li>
+          <li>輸入裡無關的內容越多，準確度越低，要先精簡</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout info">💡 第三方實測提醒：Amplitude 的分析發現，決策模型和大型模型的答案「彼此一致」的比例，比它們「符合人工標準答案」的比例還高 6～8 個百分點。也就是說，快又便宜不等於準 —— 重要決策仍要用自己的標註資料驗證。</div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">⚡ 生成式 LLM vs. 決策模型：為什麼它這麼快、這麼便宜？</h3>
+    <div class="seg" id="arBtns"><button data-m="gen" class="on">生成式 LLM（逐字生成）</button><button data-m="dec">決策模型（一次算完）</button></div>
+    <svg viewBox="0 0 960 200" style="width:100%;height:auto" id="arSvg"></svg>
+    <div class="result" id="arTxt"></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">📊 三家決策模型比較（2026 年 11 月）</h3>
+    <table>
+      <tr><th></th><th>Jev</th><th>gpt-6-luna</th><th>Gemini Decision 1</th></tr>
+      <tr><td>公司</td><td>TypeSafe AI</td><td>OpenAI</td><td>Google</td></tr>
+      <tr><td>推出</td><td>2026 年 9 月中</td><td>2026 年 10 月</td><td>2026 年 11 月</td></tr>
+      <tr><td>輸入模態</td><td>文字 / JSON</td><td>文字 + 圖片</td><td>文字、圖片、音訊、影片、PDF</td></tr>
+      <tr><td>每百萬輸入 token</td><td><b>US$0.042</b>（最便宜）</td><td>US$0.10</td><td>US$0.10</td></tr>
+      <tr><td>輸出 token</td><td>免費</td><td>免費</td><td>免費</td></tr>
+      <tr><td>是非題的機率</td><td>測試中常給 1.0 / 0.0</td><td>測試中常給 1.0 / 0.0</td><td>較保守，介於 0.01～0.99</td></tr>
+    </table>
+    <p class="muted" style="font-size:.85rem">價格與比較來自 Simon Willison 的整理與廠商公告，實際費率以各家官方定價頁為準。</p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">🔥 科普：傑文斯悖論（Jevons Paradox）</h3>
+    <p>1865 年，29 歲的英國經濟學家<b>威廉·斯坦利·傑文斯</b>出版《煤炭問題》（<i>The Coal Question</i>）。當時瓦特改良的蒸汽機比舊式機器省煤得多，大家直覺認為「機器更省煤 → 英國用的煤會變少」。傑文斯卻指出實際情況正好相反：<b>煤的總用量反而大幅增加</b>。</p>
+    <p>原因是：效率提高 → 使用成本下降 → 原本不划算的工廠、鐵路、新用途都開始用蒸汽機 → 「機器數量增加」遠遠蓋過「每台省下的煤」。他的結論大意是：更多的爐子，足以抵銷每個爐子省下的用量。</p>
+    <svg viewBox="0 0 960 260" style="width:100%;height:auto">
+      <defs><marker id="arw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent-warn)"/></marker></defs>
+      <g font-size="15" font-weight="700" text-anchor="middle">
+        <g class="breathe"><rect x="40" y="95" width="170" height="64" rx="32" fill="var(--bg-soft)" stroke="var(--accent-primary)" stroke-width="2.5"/><text x="125" y="122" fill="var(--text-main)">① 效率提高</text><text x="125" y="144" fill="var(--text-muted)" font-size="12" font-weight="400">蒸汽機更省煤</text></g>
+        <rect x="270" y="20" width="190" height="64" rx="32" fill="var(--bg-soft)" stroke="var(--accent-secondary)" stroke-width="2.5"/><text x="365" y="47" fill="var(--text-main)">② 單位成本下降</text><text x="365" y="69" fill="var(--text-muted)" font-size="12" font-weight="400">用一次更便宜</text>
+        <rect x="520" y="20" width="190" height="64" rx="32" fill="var(--bg-soft)" stroke="var(--accent-third)" stroke-width="2.5"/><text x="615" y="47" fill="var(--text-main)">③ 需求暴增</text><text x="615" y="69" fill="var(--text-muted)" font-size="12" font-weight="400">更多人用、用更多</text>
+        <rect x="520" y="175" width="190" height="64" rx="32" fill="var(--bg-soft)" stroke="var(--accent-third)" stroke-width="2.5"/><text x="615" y="202" fill="var(--text-main)">④ 新用途出現</text><text x="615" y="224" fill="var(--text-muted)" font-size="12" font-weight="400">原本不划算的事變可行</text>
+        <circle cx="850" cy="128" r="62" fill="var(--accent-bad)" opacity=".18" class="pulse-ring"/>
+        <circle cx="850" cy="128" r="58" fill="var(--bg-card)" stroke="var(--accent-bad)" stroke-width="3"/>
+        <text x="850" y="122" fill="var(--accent-bad)">⑤ 總用量</text><text x="850" y="146" fill="var(--accent-bad)" font-size="20">不減反增</text>
+      </g>
+      <g stroke="var(--accent-warn)" stroke-width="2.5" fill="none" marker-end="url(#arw)" class="flow">
+        <path d="M200 105 C230 70 240 55 268 52"/>
+        <path d="M460 52 L516 52"/>
+        <path d="M615 86 L615 172"/>
+        <path d="M712 52 C770 52 790 80 800 88"/>
+        <path d="M712 207 C770 207 790 180 800 170"/>
+        <path d="M520 220 C300 250 180 210 140 162" stroke-dasharray="3 7"/>
+      </g>
+      <text x="300" y="250" fill="var(--text-muted)" font-size="12">經濟成長再帶動新一輪需求（循環）</text>
+    </svg>
+    <div class="grid3">
+      <div><span class="pill p-blue">關鍵：需求彈性</span><p class="muted">價格下降時需求增加得「比效率提升還多」（反彈效果 &gt; 100%），悖論才會發生；需求增加得少，就只是部分抵銷。</p></div>
+      <div><span class="pill p-green">生活例子</span><p class="muted">省油車讓人開更遠、更常開；LED 很省電，於是到處裝燈、招牌整夜亮著。</p></div>
+      <div><span class="pill p-purple">AI 時代</span><p class="muted">2025 年 DeepSeek 讓推論成本大降時，微軟執行長 Nadella 直接點名傑文斯悖論：AI 越有效率、越普及，用量就會暴增。</p></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">🎛️ 模擬器 E：傑文斯悖論會不會發生？</h3>
+    <p class="muted">簡化模型：效率提升 E 倍 → 單位成本變成 1/E；需求量 ∝ E<sup>ε</sup>（ε 為需求彈性）；<b>總資源用量 ∝ E<sup>ε−1</sup></b>。ε &gt; 1 時，越有效率反而用越多。（教學用示意，非實證數據）</p>
+    <div class="seg" id="jvPre">
+      <button data-e="4" data-k="1.6">🚂 1860 年代煤炭</button>
+      <button data-e="3" data-k="0.3">🧊 家用冰箱</button>
+      <button data-e="25" data-k="1.4" class="on">🤖 AI 判斷（決策模型）</button>
+    </div>
+    <div class="sim">
+      <div class="ctrl">
+        <label>效率提升倍數 E：<span class="val" id="jvEv"></span></label>
+        <input type="range" id="jvE" min="1" max="30" step="0.5" value="25">
+        <label>需求彈性 ε：<span class="val" id="jvKv"></span></label>
+        <input type="range" id="jvK" min="0" max="2" step="0.05" value="1.4">
+        <div class="result" id="jvRes"></div>
+      </div>
+      <svg viewBox="0 0 420 250" style="width:100%" id="jvSvg"></svg>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">🔗 Jev × 傑文斯：兩者有什麼關係？</h3>
+    <p><b>名字</b>：「Jev」讀起來很像「Jevons」，但目前查到的介紹都<b>沒有</b>官方說明命名由來，上課時建議當成「巧合／猜想」討論，不要當成事實。</p>
+    <p><b>精神</b>：兩者的關聯在於經濟邏輯。決策模型把「一次 AI 判斷」變得極便宜（Jev 每百萬 token 約 4 美分）、極快（一次約 70～500 毫秒），於是工程師開始在流程的<b>每一個分岔點</b>都放一個 AI 判斷：分流工單、審核每次工具呼叫、替每筆搜尋結果重排序……</p>
+    <div class="callout">📈 這正是傑文斯悖論的縮影：<b>單次判斷的成本降了幾十倍，但判斷的次數可能多了上千倍</b>，整體的 token 用量、算力與電力需求反而上升。對開發者而言，「換成決策模型就一定省錢」不一定成立 —— 要看你是否因為便宜而大量增加呼叫。</div>
+    <h4>💬 課堂討論題</h4>
+    <ol>
+      <li>如果批改一份作業的 AI 成本降到幾乎為零，老師會「少花時間批改」，還是會「出更多作業、每份都即時回饋」？這算不算傑文斯悖論？</li>
+      <li>用模擬器 E：要讓 AI 判斷的總用量「不增加」，需求彈性 ε 必須小於多少？</li>
+      <li>除了價格，還有什麼方式可以避免反彈效果（例如配額、碳費、使用上限）？</li>
+    </ol>
+  </div>
+
+  <p class="muted" style="font-size:.85rem">延伸閱讀：
+    <a href="https://simonwillison.net/tags/decision-models" target="_blank" rel="noopener">Simon Willison · decision models</a> ·
+    <a href="https://nexos.ai/blog/what-is-jev/" target="_blank" rel="noopener">nexos.ai · What is Jev</a> ·
+    <a href="https://amplitude.com/blog/jev-analysis" target="_blank" rel="noopener">Amplitude · An analysis of Jev</a> ·
+    <a href="https://www.wwt.com/blog/the-rise-of-decision-models" target="_blank" rel="noopener">WWT · The Rise of Decision Models</a> ·
+    <a href="https://kentclarkcenter.org/?p=8326" target="_blank" rel="noopener">Kent Clark Center · Coal, AI &amp; Jevons</a>
+  </p>
 </section>
 
 <!-- ================= 2 ================= -->
 <section class="chap" id="c1">
-  <h2><span class="num">2</span>三種題型與互動模擬</h2>
+  <h2><span class="num">3</span>三種題型與互動模擬</h2>
   <div class="card">
     <p>每一題都必須有 <code>type</code> 和 <code>instructions</code>；<code>criteria</code> 依題型而定。</p>
     <table>
@@ -307,7 +705,7 @@ footer{text-align:center;color:var(--text-muted);font-size:.82rem;padding:20px}
 
 <!-- ================= 3 ================= -->
 <section class="chap" id="c2">
-  <h2><span class="num">3</span>參數完整說明</h2>
+  <h2><span class="num">4</span>參數完整說明</h2>
 
   <div class="card">
     <h3 style="margin-top:0">請求本體（Request body）</h3>
@@ -429,13 +827,28 @@ footer{text-align:center;color:var(--text-muted);font-size:.82rem;padding:20px}
       <tr><td><code>usage</code></td><td><code>total_input_tokens</code>、<code>input_tokens_by_modality</code>、<code>total_output_tokens</code>（固定 0）、<code>total_tokens</code></td></tr>
       <tr><td>安全過濾</td><td>被擋時回 HTTP 400，<code>error.code</code> 為 <code>safety</code> / <code>prohibited_content</code> / <code>blocklist</code> / <code>image_safety</code> / <code>content_blocked</code></td></tr>
     </table>
-    <div class="codebox"><div class="bar"><span>回應範例（JSON）</span><button class="copy" data-target="respEx">📋 複製</button></div><pre id="respEx"></pre></div>
+    <h3>📦 三種題型的回應範例與取值方法</h3>
+    <p class="muted">點選題型，看回傳的 JSON 長什麼樣、以及用 <b>SDK</b>（物件，用 <code>.欄位</code>）或 <b>REST</b>（dict，用 <code>["欄位"]</code>）取值的寫法。數值為示意。</p>
+    <div class="seg" id="rsType">
+      <button data-r="noul" class="on">noul 是非題</button><button data-r="choice">choice 單選題</button><button data-r="score">score 評分題</button><button data-r="all">三題一起</button>
+    </div>
+    <div class="grid2" style="align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr)">
+      <div>
+        <div class="codebox"><div class="bar"><span id="rsJsonLbl">回應範例（JSON）</span><button class="copy" data-target="respEx">📋 複製</button></div><pre id="respEx"></pre></div>
+        <table id="rsTable"></table>
+      </div>
+      <div>
+        <div class="seg" id="rsWay"><button data-w="sdk" class="on">🐍 SDK 取值</button><button data-w="rest">🌐 REST 取值</button></div>
+        <div class="codebox"><div class="bar"><span id="rsCodeLbl"></span><button class="copy" data-target="rsCode">📋 複製</button></div><pre id="rsCode"></pre></div>
+      </div>
+    </div>
+    <div class="callout">⚠️ 容易踩的雷：<b>score 的 <code>probabilities</code> 與 <code>legend</code> 的鍵是字串</b> <code>"0"</code>、<code>"1"</code>、<code>"2"</code>…，不是整數。要寫 <code>legend["2"]</code> 或 <code>legend[str(i)]</code>；寫 <code>legend[2]</code> 會出現 KeyError。</div>
   </div>
 </section>
 
 <!-- ================= 4 ================= -->
 <section class="chap" id="c3">
-  <h2><span class="num">4</span>在 Colab 設定與讀取 API Key</h2>
+  <h2><span class="num">5</span>在 Colab 設定與讀取 API Key</h2>
   <div class="card">
     <svg viewBox="0 0 960 170" style="width:100%;height:auto" id="keyFlow">
       <g id="kfNodes"></g>
@@ -463,8 +876,19 @@ footer{text-align:center;color:var(--text-muted);font-size:.82rem;padding:20px}
 
 <!-- ================= 5 ================= -->
 <section class="chap" id="c4">
-  <h2><span class="num">5</span>Colab 範例集</h2>
-  <p class="muted">以下每個範例都假設已執行第 4 章的 Cell 1、Cell 2（已有 <code>client</code> 變數）。</p>
+  <h2><span class="num">6</span>Colab 範例集</h2>
+  <div class="card">
+    <h3 style="margin-top:0">📦 開始前：安裝 SDK</h3>
+    <p>範例 ①～⑥ 使用 Google 官方 Python SDK，必須是 <b>3.2 以上</b>才有 <code>client.decisions</code>。每個範例的第一段都已經包含安裝指令與 <code>client</code> 設定，<b>整段複製、貼到一個新的 Colab 儲存格就能執行</b>。</p>
+    <div class="codebox"><div class="bar"><span>安裝／升級指令</span><button class="copy" data-target="pipCmd">📋 複製</button></div><pre id="pipCmd"></pre></div>
+    <ul>
+      <li>在 Colab 儲存格中要加驚嘆號：<code>!pip install -U google-genai</code>；在電腦的終端機則不用：<code>pip install -U google-genai</code>。</li>
+      <li><code>-U</code> = upgrade，已安裝舊版時會升級到最新版；<code>-q</code> 只是讓輸出安靜一點。</li>
+      <li>如果這次執行階段<b>之前已經 import 過舊版</b> google-genai，升級後請「執行階段 → 重新啟動工作階段」，再重跑一次。</li>
+      <li>執行前請先在左側 🔑 <b>Secrets</b> 設定 <code>GEMINI_API_KEY</code> 並開啟筆記本存取權（見第 5 章）。</li>
+      <li>範例 ⑦ 是 <b>REST API 寫法</b>，只用 Colab 內建的 <code>requests</code>，不需要安裝 SDK。</li>
+    </ul>
+  </div>
   <div class="exnav seg" id="exNav"></div>
   <div class="card" id="exCard">
     <h3 id="exTitle" style="margin-top:0"></h3>
@@ -481,7 +905,7 @@ footer{text-align:center;color:var(--text-muted);font-size:.82rem;padding:20px}
 
 <!-- ================= 6 Postman ================= -->
 <section class="chap" id="c5">
-  <h2><span class="num">6</span>用 Postman 測試 API</h2>
+  <h2><span class="num">7</span>用 Postman 測試 API</h2>
   <div class="card">
     <p><b>Postman</b> 是一個圖形化的 API 測試工具（有桌面版與網頁版，免費帳號即可使用）。不用寫程式，只要填好<b>方法、網址、Headers、Body</b> 按 Send，就能看到 API 回傳的原始 JSON。很適合在寫 Colab 程式前，先確認金鑰、格式、題目寫法都正確。</p>
     <svg viewBox="0 0 960 200" style="width:100%;height:auto">
@@ -557,7 +981,7 @@ footer{text-align:center;color:var(--text-muted);font-size:.82rem;padding:20px}
 
 <!-- ================= 7 ================= -->
 <section class="chap" id="c6">
-  <h2><span class="num">7</span>限制與注意事項</h2>
+  <h2><span class="num">8</span>限制與注意事項</h2>
   <div class="card">
     <table>
       <tr><th>項目</th><th>上限 / 規則</th></tr>
@@ -591,7 +1015,7 @@ footer{text-align:center;color:var(--text-muted);font-size:.82rem;padding:20px}
 
 <div class="pager"><button id="prev">← 上一章</button><button id="next">下一章 →</button></div>
 </main>
-<footer>Gemini Decisions API 互動教學 · 單頁講義</footer>
+<footer>Gemini Decisions API 互動教學 · 單頁講義 · 官方文件：<a href="https://aistudio.google.com/docs/decisions-api" target="_blank" rel="noopener">https://aistudio.google.com/docs/decisions-api</a></footer>
 
 <!-- ============ code snippets ============ -->
 <script type="text/plain" id="src-resp">{
@@ -639,7 +1063,19 @@ client = genai.Client(
     http_options={"api_version": "v1beta"},
 )</script>
 
-<script type="text/plain" id="ex-1">result = client.decisions.create(
+<script type="text/plain" id="ex-1"># ===== 0. 安裝與設定（本格可單獨貼上執行）=====
+!pip install -q -U google-genai
+
+from google.colab import userdata
+from google import genai
+
+client = genai.Client(
+    api_key=userdata.get("GEMINI_API_KEY"),   # 左側 🔑 Secrets 裡的金鑰名稱
+    http_options={"api_version": "v1beta"},   # Decisions API 目前在 v1beta
+)
+# ===============================================
+
+result = client.decisions.create(
     model="gemini-decision-1",
     input="The blue mug I ordered on Monday arrived cracked on Wednesday.",
     questions={
@@ -656,7 +1092,19 @@ print(f"P(否) = {1 - ans.noul:.2f}")
 print(f"confidence = {ans.confidence:.2f}")
 print("輸入 token：", result.usage.total_input_tokens)</script>
 
-<script type="text/plain" id="ex-2">situation = """我有一個很喜歡的女生，
+<script type="text/plain" id="ex-2"># ===== 0. 安裝與設定（本格可單獨貼上執行）=====
+!pip install -q -U google-genai
+
+from google.colab import userdata
+from google import genai
+
+client = genai.Client(
+    api_key=userdata.get("GEMINI_API_KEY"),   # 左側 🔑 Secrets 裡的金鑰名稱
+    http_options={"api_version": "v1beta"},   # Decisions API 目前在 v1beta
+)
+# ===============================================
+
+situation = """我有一個很喜歡的女生，
 我們彼此有好感，但目前還沒有正式交往。
 我正在思考接下來應該採取什麼行動。"""
 
@@ -686,7 +1134,19 @@ print("各選項機率：")
 for k, p in ans.probabilities.items():
     print(f"  {labels[k]}（{k:7s}） {p:.3f}  " + "█" * int(p * 30))</script>
 
-<script type="text/plain" id="ex-3">import pandas as pd
+<script type="text/plain" id="ex-3"># ===== 0. 安裝與設定（本格可單獨貼上執行）=====
+!pip install -q -U google-genai
+
+from google.colab import userdata
+from google import genai
+
+client = genai.Client(
+    api_key=userdata.get("GEMINI_API_KEY"),   # 左側 🔑 Secrets 裡的金鑰名稱
+    http_options={"api_version": "v1beta"},   # Decisions API 目前在 v1beta
+)
+# ===============================================
+
+import pandas as pd
 
 rubric = [
     "0：未作答或完全錯誤",
@@ -725,7 +1185,19 @@ df = pd.DataFrame(rows)
 df["需人工複核"] = df["confidence"] < 0.7
 df</script>
 
-<script type="text/plain" id="ex-4">ticket = """客戶：我上週買的藍牙耳機，右耳完全沒聲音，換手機也一樣。
+<script type="text/plain" id="ex-4"># ===== 0. 安裝與設定（本格可單獨貼上執行）=====
+!pip install -q -U google-genai
+
+from google.colab import userdata
+from google import genai
+
+client = genai.Client(
+    api_key=userdata.get("GEMINI_API_KEY"),   # 左側 🔑 Secrets 裡的金鑰名稱
+    http_options={"api_version": "v1beta"},   # Decisions API 目前在 v1beta
+)
+# ===============================================
+
+ticket = """客戶：我上週買的藍牙耳機，右耳完全沒聲音，換手機也一樣。
 這已經是第二次了，再這樣我要取消會員。"""
 
 result = client.decisions.create(
@@ -770,7 +1242,19 @@ else:
 if a["churn_risk"].score >= 2:
     print("⚠️ 高流失風險，通知主管")</script>
 
-<script type="text/plain" id="ex-5">import base64
+<script type="text/plain" id="ex-5"># ===== 0. 安裝與設定（本格可單獨貼上執行）=====
+!pip install -q -U google-genai
+
+from google.colab import userdata
+from google import genai
+
+client = genai.Client(
+    api_key=userdata.get("GEMINI_API_KEY"),   # 左側 🔑 Secrets 裡的金鑰名稱
+    http_options={"api_version": "v1beta"},   # Decisions API 目前在 v1beta
+)
+# ===============================================
+
+import base64
 from google.colab import files
 
 uploaded = files.upload()                 # 選一張照片（例如安全帽、產品照）
@@ -801,7 +1285,19 @@ for k, v in result.answers.items():
     print(k, v)
 print(result.usage)</script>
 
-<script type="text/plain" id="ex-6">import base64
+<script type="text/plain" id="ex-6"># ===== 0. 安裝與設定（本格可單獨貼上執行）=====
+!pip install -q -U google-genai
+
+from google.colab import userdata
+from google import genai
+
+client = genai.Client(
+    api_key=userdata.get("GEMINI_API_KEY"),   # 左側 🔑 Secrets 裡的金鑰名稱
+    http_options={"api_version": "v1beta"},   # Decisions API 目前在 v1beta
+)
+# ===============================================
+
+import base64
 from google.colab import files
 
 up = files.upload()                       # 上傳一份 PDF（內嵌上限 50 MB）
@@ -834,20 +1330,47 @@ result = client.decisions.create(
 print("有 PO 單號機率：", round(result.answers["has_po_number"].noul, 2))
 print("費用類別：", result.answers["category"].choice)</script>
 
-<script type="text/plain" id="ex-5b">import base64, mimetypes
-from pathlib import Path
+<script type="text/plain" id="ex-5b"># ===== 0. 安裝與設定（本格可單獨貼上執行）=====
+!pip install -q -U google-genai
 
-# 檔案已經在 Colab 上（左側 📁 檔案面板可以看到）
-# 例如 /content/site01.jpg，或資料集解壓後的 /content/dataset/images/xxx.jpg
-#
-# 若檔案放在 Google 雲端硬碟，先掛載：
+from google.colab import userdata
+from google import genai
+
+client = genai.Client(
+    api_key=userdata.get("GEMINI_API_KEY"),   # 左側 🔑 Secrets 裡的金鑰名稱
+    http_options={"api_version": "v1beta"},   # Decisions API 目前在 v1beta
+)
+# ===============================================
+
+import base64, mimetypes
+from pathlib import Path
+from IPython.display import display, Image as IPyImage
+
+# 檔案已經在 Colab 上（左側 📁 檔案面板 → 右鍵「複製路徑」）
+# 若檔案放在 Google 雲端硬碟，先掛載再改路徑：
 # from google.colab import drive
 # drive.mount("/content/drive")
 # img_path = "/content/drive/MyDrive/YOLO/images/site01.jpg"
-
 img_path = "/content/site01.jpg"
 
-data = Path(img_path).read_bytes()                      # 以二進位讀檔
+# 找不到圖片時，自動畫一張示範圖（兩位戴黃色安全帽的工人），確保貼上就能跑
+if not Path(img_path).exists():
+    from PIL import Image, ImageDraw
+    im = Image.new("RGB", (640, 480), (200, 220, 240))
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 360, 640, 480], fill=(150, 120, 90))                    # 地面
+    for x in (200, 420):
+        d.ellipse([x - 30, 150, x + 30, 210], fill=(240, 200, 170))         # 頭
+        d.pieslice([x - 38, 120, x + 38, 196], 180, 360, fill=(250, 200, 0))  # 黃色安全帽
+        d.rectangle([x - 35, 210, x + 35, 330], fill=(255, 120, 0))         # 反光背心
+        d.rectangle([x - 30, 330, x - 8, 420], fill=(40, 60, 120))          # 左腿
+        d.rectangle([x + 8, 330, x + 30, 420], fill=(40, 60, 120))          # 右腿
+    im.save(img_path, quality=90)
+    print("找不到圖片，已自動產生示範圖：", img_path)
+
+display(IPyImage(filename=img_path, width=320))
+
+data = Path(img_path).read_bytes()                        # 以二進位讀檔
 img_b64 = base64.b64encode(data).decode()
 mime = mimetypes.guess_type(img_path)[0] or "image/jpeg"  # 依副檔名判斷 MIME
 print(f"{img_path}  {len(data)/1024:.1f} KB  {mime}")
@@ -867,19 +1390,47 @@ result = client.decisions.create(
 )
 
 for k, v in result.answers.items():
-    print(k, round(v.noul, 2), "confidence", round(v.confidence, 2))
+    print(f"{k:12s} P(是)={v.noul:.2f}  confidence={v.confidence:.2f}")
+print("輸入 token：", result.usage.total_input_tokens)</script>
 
-# ── 進階：整個資料夾的圖片逐張判斷 ──
-# for p in sorted(Path("/content/dataset/images").glob("*.jpg")):
-#     ...（同上，把 img_path 換成 p）</script>
+<script type="text/plain" id="ex-6b"># ===== 0. 安裝與設定（本格可單獨貼上執行）=====
+!pip install -q -U google-genai
 
-<script type="text/plain" id="ex-6b">import base64
+from google.colab import userdata
+from google import genai
+
+client = genai.Client(
+    api_key=userdata.get("GEMINI_API_KEY"),   # 左側 🔑 Secrets 裡的金鑰名稱
+    http_options={"api_version": "v1beta"},   # Decisions API 目前在 v1beta
+)
+# ===============================================
+
+import base64
 from pathlib import Path
 import pandas as pd
 
-# PDF 已在 Colab 上，例如放在 /content/invoices/ 資料夾
+# PDF 放在 Colab 的 /content/invoices/ 資料夾
 # （雲端硬碟則先 drive.mount("/content/drive")，路徑改成 /content/drive/MyDrive/...）
 pdf_dir = Path("/content/invoices")
+pdf_dir.mkdir(parents=True, exist_ok=True)
+
+# 資料夾裡沒有 PDF 時，自動產生 3 份示範發票，確保貼上就能跑
+if not list(pdf_dir.glob("*.pdf")):
+    import matplotlib.pyplot as plt
+    samples = {
+        "invoice_001.pdf": ["INVOICE #001", "Vendor: Acme Computers", "PO Number: PO-2026-0815",
+                            "Item: 2 x Laptop", "Total: USD 2,400"],
+        "invoice_002.pdf": ["INVOICE #002", "Vendor: SkyTravel Agency", "PO Number: (none)",
+                            "Item: Flight TPE-NRT, Hotel 2 nights", "Total: USD 860"],
+        "invoice_003.pdf": ["INVOICE #003", "Vendor: CloudSoft Inc.", "PO Number: PO-2026-0921",
+                            "Item: Annual SaaS license", "Total: USD 1,200"],
+    }
+    for name, lines in samples.items():
+        fig = plt.figure(figsize=(8.27, 11.69))               # A4
+        fig.text(0.1, 0.9, "\n\n".join(lines), va="top", fontsize=16)
+        fig.savefig(pdf_dir / name)
+        plt.close(fig)
+    print("找不到 PDF，已自動產生 3 份示範發票到", pdf_dir)
 
 rows = []
 for pdf_path in sorted(pdf_dir.glob("*.pdf")):
@@ -932,31 +1483,116 @@ df</script>
       }
     }
   }'</script>
-<script type="text/plain" id="ex-7">import os, json, requests
+<script type="text/plain" id="src-ptr">h      = Encoder(input + 題目 + 選項)        # 一次前向計算
+q      = W_Q · h[決策標記]                    # Query：「這題在問什麼」
+k_i    = W_K · h[選項 i 的標記]               # Key：每個選項的表示
+p_i    = softmax_i( q · k_i / √d )            # 每個選項的機率，總和 = 1
 
-url = "https://generativelanguage.googleapis.com/v1beta/decisions"
-headers = {
-    "x-goog-api-key": os.environ["GEMINI_API_KEY"],   # 第 4 章 Cell 2 已設定
-    "Content-Type": "application/json",
+choice     = argmax_i p_i
+confidence = max_i p_i</script>
+<script type="text/plain" id="src-router">from fastapi import FastAPI, APIRouter
+
+app = FastAPI()
+router = APIRouter(prefix="/v1beta")        # 這個 Router 管理 /v1beta 底下的路徑
+
+@router.post("/decisions")                  # POST /v1beta/decisions
+def create_decision(body: dict):
+    return {"answers": {}, "usage": {}}
+
+@router.get("/models")                      # GET /v1beta/models
+def list_models():
+    return {"models": ["gemini-decision-1"]}
+
+@router.get("/models/{model}")              # GET /v1beta/models/gemini-decision-1
+def get_model(model: str):                  # {model} 是路徑參數，會自動帶入
+    return {"name": model}
+
+@router.delete("/files/{file_id}")          # DELETE /v1beta/files/abc123
+def delete_file(file_id: str):
+    return {"deleted": file_id}
+
+app.include_router(router)
+# 找不到路徑 → 404 Not Found；路徑對但方法不對 → 405 Method Not Allowed</script>
+<script type="text/plain" id="ex-7b"># ===== 在 Colab 用 curl 呼叫（同樣把金鑰放在 Header）=====
+import os
+from google.colab import userdata
+os.environ["GEMINI_API_KEY"] = userdata.get("GEMINI_API_KEY")   # 放進環境變數給 shell 使用
+
+!curl -s -X POST "https://generativelanguage.googleapis.com/v1beta/decisions" \
+  -H "x-goog-api-key: $GEMINI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "gemini-decision-1", "input": "The blue mug arrived cracked.", "questions": {"is_damaged": {"type": "noul", "instructions": "Did the item arrive damaged?"}}}'</script>
+<script type="text/plain" id="ex-7"># ===== REST API 寫法：不用 SDK，API Key 放在 HTTP Header =====
+# requests 是 Colab 內建套件；這個寫法「不需要」安裝 google-genai
+import json
+import requests
+from google.colab import userdata
+
+API_KEY = userdata.get("GEMINI_API_KEY")        # 左側 🔑 Secrets 裡的金鑰
+URL = "https://generativelanguage.googleapis.com/v1beta/decisions"
+
+HEADERS = {
+    "x-goog-api-key": API_KEY,                  # ✅ 金鑰放在 Header（不要接在網址 ?key=...）
+    "Content-Type": "application/json",         # 告訴伺服器：Body 是 JSON
 }
-body = {
-    "model": "gemini-decision-1",
-    "input": "The blue mug I ordered on Monday arrived cracked on Wednesday.",
-    "questions": {
-        "is_damaged": {"type": "noul", "instructions": "Did the item arrive damaged?"},
-        "sentiment": {"type": "score",
-                      "instructions": "How negative is the customer?",
-                      "criteria": ["calm", "annoyed", "angry"]},
+
+
+def decide(input_data, questions, model="gemini-decision-1"):
+    """送出一次 Decisions API 請求（POST），成功時回傳 JSON（dict）。"""
+    body = {"model": model, "input": input_data, "questions": questions}
+    r = requests.post(URL, headers=HEADERS, json=body, timeout=60)
+
+    if r.status_code != 200:                    # 400 格式錯誤／安全過濾、401/403 金鑰、404 網址
+        try:
+            err = r.json().get("error", {})
+        except ValueError:
+            err = {"message": r.text}
+        raise RuntimeError(
+            f"HTTP {r.status_code}｜{err.get('code') or err.get('status')}｜{err.get('message')}"
+        )
+    return r.json()
+
+
+# ---- 範例：一份輸入，同時問 noul / choice / score 三種題型 ----
+data = decide(
+    input_data=(
+        "我有一個很喜歡的女生，\n"
+        "我們彼此有好感，但目前還沒有正式交往。\n"
+        "我正在思考接下來應該採取什麼行動。"
+    ),
+    questions={
+        "mutual": {
+            "type": "noul",
+            "instructions": "兩人是否彼此有好感？",
+        },
+        "next_action": {
+            "type": "choice",
+            "instructions": "根據這段描述，接下來最適合採取哪一種行動？",
+            "criteria": {
+                "pursue": "追求：主動表達心意，邀約或告白",
+                "wait": "觀望：維持現狀，多相處、多觀察",
+                "bless": "祝福：放下追求，維持朋友關係",
+                "other": "其他：以上三種都不適合",
+            },
+        },
+        "readiness": {
+            "type": "score",
+            "instructions": "現在告白的時機成熟度有多高？",
+            "criteria": ["還很早", "有一點基礎", "時機成熟", "非常適合"],
+        },
     },
-}
+)
 
-r = requests.post(url, headers=headers, json=body, timeout=60)
-if r.status_code == 400:
-    err = r.json().get("error", {})
-    print("被擋下或格式錯誤：", err.get("code"), err.get("message"))
-else:
-    r.raise_for_status()
-    print(json.dumps(r.json(), indent=2, ensure_ascii=False))</script>
+# ---- 讀取結果：REST 回傳的是 JSON（dict），用 ["鍵名"] 取值 ----
+a = data["answers"]
+print("彼此有好感  P(是) =", round(a["mutual"]["noul"], 2))
+print("建議行動    choice =", a["next_action"]["choice"],
+      "｜confidence =", round(a["next_action"]["confidence"], 2))
+print("告白時機    score  =", round(a["readiness"]["score"], 2))
+print("輸入 token =", data["usage"]["total_input_tokens"])
+
+print("\n===== 完整 JSON 回應 =====")
+print(json.dumps(data, indent=2, ensure_ascii=False))</script>
 
 <script>
 /* ---------- theme ---------- */
@@ -985,7 +1621,7 @@ function hl(code,lang){
 }
 const raw={};
 function fill(id,src,lang='py'){const s=document.getElementById(src).textContent;raw[id]=s;document.getElementById(id).innerHTML=hl(s,lang)}
-fill('respEx','src-resp','json');fill('k1','src-k1');fill('k2','src-k2');fill('k3','src-k3');raw.pmCurl=document.getElementById('src-curl').textContent;document.getElementById('pmCurl').textContent=raw.pmCurl;
+fill('respEx','src-resp','json');fill('k1','src-k1');fill('k2','src-k2');fill('k3','src-k3');raw.pipCmd='!pip install -U google-genai';document.getElementById('pipCmd').innerHTML=hl(raw.pipCmd);fill('ptrF','src-ptr');fill('rtCode','src-router');raw.pmCurl=document.getElementById('src-curl').textContent;document.getElementById('pmCurl').textContent=raw.pmCurl;
 
 document.addEventListener('click',async e=>{
   const b=e.target.closest('.copy');if(!b)return;
@@ -998,13 +1634,13 @@ document.addEventListener('click',async e=>{
 });
 
 /* ---------- chapters & roadmap ---------- */
-const chapters=['概觀','三種題型','參數說明','Colab 金鑰','Colab 範例','Postman','限制注意'];
-const icons=['🧭','🎛️','📋','🔑','🧪','📮','⚠️'];
+const chapters=['API與概觀','Jev與傑文斯','三種題型','參數說明','Colab 金鑰','Colab 範例','Postman','限制注意'];
+const icons=['🧭','🔥','🎛️','📋','🔑','🧪','📮','⚠️'];
 const tabs=document.getElementById('tabs');
 chapters.forEach((c,i)=>{const b=document.createElement('button');b.textContent=`${i+1}. ${c}`;b.onclick=()=>go(i);tabs.appendChild(b)});
 const NS='http://www.w3.org/2000/svg';
 const rmL=document.getElementById('rm-lines'),rmN=document.getElementById('rm-nodes');
-const xs=chapters.map((_,i)=>70+i*143);
+const xs=chapters.map((_,i)=>62+i*125);
 const lines=[];
 for(let i=0;i<chapters.length-1;i++){const l=document.createElementNS(NS,'line');l.setAttribute('x1',xs[i]+30);l.setAttribute('x2',xs[i+1]-30);l.setAttribute('y1',62);l.setAttribute('y2',62);l.setAttribute('stroke-width',3);rmL.appendChild(l);lines.push(l)}
 const nodes=chapters.map((c,i)=>{
@@ -1013,7 +1649,7 @@ const nodes=chapters.map((c,i)=>{
    <circle class="ring breathe" cx="${xs[i]}" cy="62" r="38" fill="var(--accent-primary)" opacity=".12"/>
    <circle class="core" cx="${xs[i]}" cy="62" r="28" fill="var(--bg-card)" stroke="var(--border-color)" stroke-width="3"/>
    <text x="${xs[i]}" y="70" text-anchor="middle" font-size="22">${icons[i]}</text>
-   <text class="lbl" x="${xs[i]}" y="122" text-anchor="middle" font-size="15" font-weight="700" fill="var(--text-muted)">${i+1}. ${c}</text>`;
+   <text class="lbl" x="${xs[i]}" y="122" text-anchor="middle" font-size="14" font-weight="700" fill="var(--text-muted)">${i+1}. ${c}</text>`;
   g.onclick=()=>go(i);rmN.appendChild(g);return g});
 let cur=0;
 function go(i,scroll=true){
@@ -1152,6 +1788,490 @@ pmB.forEach((x,i)=>{const b=document.createElement('button');b.textContent=x.t;b
 function pmBodyShow(i){const x=pmB[i];const s=JSON.stringify(x.b,null,2);raw.pmBody=s;$('pmBody').innerHTML=hl(s,'json');$('pmBodyDesc').textContent=x.d;[...pmBodyNav.children].forEach((b,k)=>b.classList.toggle('on',k===i))}
 pmBodyShow(0);
 
+
+
+/* ---------- API intro: restaurant ---------- */
+const restInfo=['<b>客人＝你的程式</b>：你在 Colab 寫的 Python。客人不用進廚房，也不用會煮菜，只要「照菜單點餐」。',
+ '<b>服務生＋菜單＝API</b>：菜單列出能點什麼（可用的功能、參數），服務生負責把你的點單照固定格式送進廚房，再把結果端回來。你只跟服務生打交道。',
+ '<b>廚房＝伺服器</b>：真正做事的地方（Google 的伺服器與 gemini-decision-1 模型）。廚房換廚師、換設備，只要菜單不變，客人完全不受影響。'];
+let restI=1;
+function drawRest(){const cx=[130,480,830][restI];
+  $('restRing').innerHTML=`<circle cx="${cx}" cy="120" r="84" fill="none" stroke="var(--accent-primary)" stroke-width="3" class="pulse-ring"/><circle cx="${cx}" cy="120" r="80" fill="none" stroke="var(--accent-primary)" stroke-width="3" filter="url(#glow)" class="breathe"/>`;
+  $('restTxt').innerHTML=restInfo[restI]}
+document.querySelectorAll('#restSvg .rest').forEach(g=>g.addEventListener('click',()=>{restI=+g.dataset.r;drawRest()}));drawRest();
+
+/* ---------- protocol stack ---------- */
+const stack=[
+ ['Decisions API（你的應用）','應用層的「介面約定」：模型名稱、input、questions、answers 欄位都在這一層定義。','var(--accent-primary)'],
+ ['REST 風格 + JSON','用網址代表資源（/decisions），用 POST 表示「送出一個判斷請求」，資料用 JSON 純文字表示。','var(--accent-secondary)'],
+ ['HTTP 協定','規定請求長什麼樣：方法、網址、標頭、本體；回應有狀態碼（200、400…）。','var(--accent-third)'],
+ ['TLS 加密（HTTPS 的 S）','把 HTTP 內容加密，避免 API Key 和資料在網路上被偷看。','var(--accent-warn)'],
+ ['TCP / IP','負責把資料切成封包、可靠地送到對方電腦（IP 位址）。','var(--accent-bad)'],
+ ['網路實體（Wi-Fi、光纖…）','真正傳送 0 與 1 的電波、光訊號。','var(--text-muted)']];
+let stI=0;
+function drawStack(){let s='';stack.forEach((l,i)=>{const y=12+i*52,on=i===stI;
+  s+=`<g data-i="${i}" style="cursor:pointer"><rect x="${on?14:30}" y="${y}" width="${on?372:340}" height="44" rx="10" fill="var(--bg-soft)" stroke="${l[2]}" stroke-width="${on?3:1.5}" ${on?'filter="url(#glow)"':''}/>
+  <text x="200" y="${y+28}" text-anchor="middle" fill="${on?l[2]:'var(--text-main)'}" font-size="${on?15:14}" font-weight="700">${l[0]}</text>
+  ${on?`<circle cx="30" cy="${y+22}" r="5" fill="${l[2]}" class="blink"/>`:''}</g>`});
+  s+=`<path d="M392 20 L392 315" stroke="var(--accent-primary)" stroke-width="2" class="flow"/>`;
+  $('stackSvg').innerHTML=s;$('stackTxt').innerHTML=`<b>第 ${stI+1} 層：${stack[stI][0]}</b><br>${stack[stI][1]}`}
+$('stackSvg').addEventListener('click',e=>{const g=e.target.closest('g[data-i]');if(g){stI=+g.dataset.i;drawStack()}});drawStack();
+
+/* ---------- cross-language ---------- */
+const BODY='{"model":"gemini-decision-1","input":"The mug arrived cracked.","questions":{"is_damaged":{"type":"noul","instructions":"Did the item arrive damaged?"}}}';
+const langs=[
+ ['Python','🐍',`import os, requests
+
+r = requests.post(
+    "https://generativelanguage.googleapis.com/v1beta/decisions",
+    headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"],
+             "Content-Type": "application/json"},
+    json={"model": "gemini-decision-1",
+          "input": "The mug arrived cracked.",
+          "questions": {"is_damaged": {"type": "noul",
+                        "instructions": "Did the item arrive damaged?"}}},
+)
+print(r.json()["answers"]["is_damaged"]["noul"])`],
+ ['JavaScript','🟨',`// Node.js 18+ 或瀏覽器（瀏覽器中請勿把金鑰寫死在前端）
+const r = await fetch("https://generativelanguage.googleapis.com/v1beta/decisions", {
+  method: "POST",
+  headers: { "x-goog-api-key": process.env.GEMINI_API_KEY,
+             "Content-Type": "application/json" },
+  body: JSON.stringify({
+    model: "gemini-decision-1",
+    input: "The mug arrived cracked.",
+    questions: { is_damaged: { type: "noul",
+                 instructions: "Did the item arrive damaged?" } }
+  })
+});
+console.log((await r.json()).answers.is_damaged.noul);`],
+ ['Java','☕',`import java.net.URI;
+import java.net.http.*;
+
+var body = """
+  {"model":"gemini-decision-1","input":"The mug arrived cracked.",
+   "questions":{"is_damaged":{"type":"noul",
+   "instructions":"Did the item arrive damaged?"}}}""";
+
+var req = HttpRequest.newBuilder()
+    .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/decisions"))
+    .header("x-goog-api-key", System.getenv("GEMINI_API_KEY"))
+    .header("Content-Type", "application/json")
+    .POST(HttpRequest.BodyPublishers.ofString(body))
+    .build();
+var res = HttpClient.newHttpClient().send(req, HttpResponse.BodyHandlers.ofString());
+System.out.println(res.body());`],
+ ['C#','🟪',`using System.Text;
+
+var http = new HttpClient();
+http.DefaultRequestHeaders.Add("x-goog-api-key",
+    Environment.GetEnvironmentVariable("GEMINI_API_KEY"));
+
+var body = """
+  {"model":"gemini-decision-1","input":"The mug arrived cracked.",
+   "questions":{"is_damaged":{"type":"noul",
+   "instructions":"Did the item arrive damaged?"}}}
+  """;
+var res = await http.PostAsync(
+    "https://generativelanguage.googleapis.com/v1beta/decisions",
+    new StringContent(body, Encoding.UTF8, "application/json"));
+Console.WriteLine(await res.Content.ReadAsStringAsync());`],
+ ['cURL（終端機）','💻',`curl -X POST "https://generativelanguage.googleapis.com/v1beta/decisions" \\
+  -H "x-goog-api-key: $GEMINI_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '${BODY}'`]
+];
+let lgI=0;
+function drawLang(){
+  const L=langs[lgI];
+  let s=`<rect x="20" y="35" width="190" height="80" rx="14" fill="var(--bg-soft)" stroke="var(--accent-primary)" stroke-width="2.5" class="breathe"/>
+  <text x="115" y="70" text-anchor="middle" font-size="26">${L[1]}</text><text x="115" y="100" text-anchor="middle" fill="var(--text-main)" font-weight="700" font-size="15">${L[0]}</text>
+  <path d="M210 62 L700 62" stroke="var(--accent-primary)" stroke-width="3" class="flow"/>
+  <path d="M700 92 L210 92" stroke="var(--accent-secondary)" stroke-width="3" class="flow"/>
+  <rect x="330" y="44" width="250" height="34" rx="8" fill="var(--bg-card)" stroke="var(--accent-primary)"/><text x="455" y="66" text-anchor="middle" fill="var(--text-main)" font-size="13" font-family="JetBrains Mono">HTTP POST + 同一份 JSON</text>
+  <rect x="330" y="96" width="250" height="34" rx="8" fill="var(--bg-card)" stroke="var(--accent-secondary)"/><text x="455" y="118" text-anchor="middle" fill="var(--text-main)" font-size="13" font-family="JetBrains Mono">200 OK + 同一份 JSON</text>
+  <circle cx="790" cy="77" r="64" fill="var(--accent-third)" opacity=".15" class="pulse-ring"/>
+  <circle cx="790" cy="77" r="58" fill="var(--bg-card)" stroke="var(--accent-third)" stroke-width="3"/>
+  <text x="790" y="72" text-anchor="middle" fill="var(--text-main)" font-weight="900" font-size="14">Decisions API</text><text x="790" y="92" text-anchor="middle" fill="var(--text-muted)" font-size="12">不在乎你用哪種語言</text>`;
+  $('langSvg').innerHTML=s;$('langName').textContent=L[0];raw.langCode=L[2];$('langCode').innerHTML=hl(L[2]);
+  document.querySelectorAll('#langBtns button').forEach((b,i)=>b.classList.toggle('on',i===lgI));
+}
+langs.forEach((L,i)=>{const b=document.createElement('button');b.textContent=L[1]+' '+L[0];b.onclick=()=>{lgI=i;drawLang()};$('langBtns').appendChild(b)});
+drawLang();
+
+/* ---------- anatomy ---------- */
+const anatInfo=['<b>② 方法（Method）POST</b>：表示「送出一筆資料請對方處理」。讀取資料通常用 GET，刪除用 DELETE。',
+ '<b>① 端點：基礎網址（Base URL）</b>：Google Generative Language API 的伺服器位址。',
+ '<b>① 端點：路徑（Path）</b>：<code>/v1beta</code> 是版本、<code>/decisions</code> 是要使用的功能（資源）。',
+ '<b>③ 標頭：認證</b>：<code>x-goog-api-key</code> 帶著你的 API Key，告訴 Google「我是誰、算誰的帳」。',
+ '<b>③ 標頭：內容格式</b>：<code>Content-Type: application/json</code> 告訴伺服器「Body 是 JSON」。',
+ '<b>⑤ 請求本體（Body）</b>：真正要送出的資料：用哪個模型、判斷什麼內容、問哪些問題。',
+ '<b>⑥ 回應：狀態碼</b>：200 代表成功；4xx 是你這邊的問題、5xx 是伺服器的問題。',
+ '<b>⑥ 回應：回應本體</b>：伺服器回傳的 JSON，裡面有每題的機率（answers）和 token 用量（usage）。'];
+function anatShow(i){document.querySelectorAll('#anat .an').forEach(a=>a.classList.toggle('sel',+a.dataset.a===i));$('anatTxt').innerHTML=anatInfo[i]}
+document.querySelectorAll('#anat .an').forEach(a=>a.onclick=()=>anatShow(+a.dataset.a));anatShow(0);
+
+
+
+/* ---------- URL anatomy ---------- */
+const urlInfo=[
+ '<b>Scheme（協定）https</b>：用什麼方式連線。https = HTTP + 加密。其他例子：<code>http</code>、<code>ftp</code>、<code>gs</code>、<code>mailto</code>。',
+ '<b>Host（主機）</b>：伺服器的網域名稱，DNS 會把它換成 IP 位址。這裡是 Google 的 Generative Language API 伺服器。',
+ '<b>Port（連接埠）443</b>：HTTPS 預設是 443、HTTP 預設是 80，預設值通常省略不寫，所以官方文件裡看不到它。',
+ '<b>Path（路徑）</b>：要找的資源，也是 Router 用來分派的依據。<code>/v1beta</code> 是 API 版本，<code>/decisions</code> 是功能。API 文件說的「URI」常常就是指這一段。',
+ '<b>Query（查詢參數）</b>：<code>?</code> 後面的 <code>key=value</code>，多個用 <code>&amp;</code> 連接。Google API 的 <code>alt=json</code> 指定回傳格式（可省略）。',
+ '<b>Fragment（片段）</b>：<code>#</code> 後面的部分只在瀏覽器端使用（例如捲到某段），<b>不會</b>送到伺服器，API 呼叫通常用不到。'];
+function urlShow(i){document.querySelectorAll('#urlAnat .un').forEach(a=>a.classList.toggle('sel',+a.dataset.u===i));$('urlTxt').innerHTML=urlInfo[i]}
+document.querySelectorAll('#urlAnat .un').forEach(a=>a.onclick=()=>urlShow(+a.dataset.u));urlShow(3);
+
+/* ---------- Sim G: router ---------- */
+const routes=[['POST','/v1beta/decisions','create_decision()'],['GET','/v1beta/models','list_models()'],['GET','/v1beta/models/{model}','get_model(model)'],['DELETE','/v1beta/files/{file_id}','delete_file(file_id)']];
+let rtMethod='POST';
+const rtEx=[['POST','/v1beta/decisions'],['GET','/v1beta/models/gemini-decision-1'],['DELETE','/v1beta/files/abc123'],['GET','/v1beta/decisions'],['POST','/v2/decisions']];
+function rtMatch(pat,path){const a=pat.split('/'),b=path.split('/');if(a.length!==b.length)return null;const p={};
+  for(let i=0;i<a.length;i++){if(/^\{.+\}$/.test(a[i])){if(!b[i])return null;p[a[i].slice(1,-1)]=b[i]}else if(a[i]!==b[i])return null}return p}
+function simG(){
+  const path=($('rtP').value.trim().split('?')[0].split('#')[0]||'/').replace(/\/+$/,'')||'/';
+  let hit=-1,params=null,pathOk=false;
+  routes.forEach((r,i)=>{const m=rtMatch(r[1],path);if(m){pathOk=true;if(r[0]===rtMethod&&hit<0){hit=i;params=m}}});
+  const status=hit>=0?'200':(pathOk?'405':'404');
+  let s=`<rect x="10" y="118" width="120" height="64" rx="12" fill="var(--bg-soft)" stroke="var(--accent-primary)" stroke-width="2"/>
+  <text x="70" y="145" text-anchor="middle" fill="var(--text-main)" font-weight="700" font-size="13">${rtMethod}</text>
+  <text x="70" y="166" text-anchor="middle" fill="var(--text-muted)" font-size="10" font-family="JetBrains Mono">${esc(path.length>18?path.slice(0,17)+'…':path)}</text>
+  <path d="M130 150 L168 150" stroke="var(--accent-primary)" stroke-width="3" class="flow"/>
+  <circle cx="200" cy="150" r="34" fill="var(--bg-card)" stroke="var(--accent-warn)" stroke-width="3" class="breathe" filter="url(#glow)"/>
+  <text x="200" y="147" text-anchor="middle" fill="var(--text-main)" font-weight="900" font-size="13">Router</text>
+  <text x="200" y="164" text-anchor="middle" fill="var(--text-muted)" font-size="10">比對中</text>`;
+  routes.forEach((r,i)=>{const y=22+i*58,on=i===hit;
+    s+=`<path d="M234 150 C260 150 260 ${y+20} 280 ${y+20}" stroke="${on?'var(--accent-secondary)':'var(--border-color)'}" stroke-width="${on?3:1.5}" fill="none" ${on?'class="flow"':''}/>
+    <rect x="280" y="${y}" width="150" height="42" rx="8" fill="var(--bg-card)" stroke="${on?'var(--accent-secondary)':'var(--border-color)'}" stroke-width="${on?3:1.5}" opacity="${on||hit<0?1:.5}"/>
+    <text x="290" y="${y+17}" fill="var(--text-muted)" font-size="9.5" font-family="JetBrains Mono">${r[0]} ${r[1].replace('/v1beta','')}</text>
+    <text x="290" y="${y+34}" fill="${on?'var(--accent-secondary)':'var(--text-main)'}" font-size="12" font-weight="700">${r[2]}</text>
+    ${on?`<circle cx="430" cy="${y+21}" r="5" fill="var(--accent-secondary)" class="blink"/>`:''}`});
+  const col=status==='200'?'var(--accent-secondary)':'var(--accent-bad)';
+  s+=`<rect x="10" y="230" width="250" height="50" rx="10" fill="var(--bg-soft)" stroke="${col}" stroke-width="2.5"/>
+  <text x="135" y="261" text-anchor="middle" fill="${col}" font-size="16" font-weight="900">${status} ${status==='200'?'OK':status==='405'?'Method Not Allowed':'Not Found'}</text>
+  ${status!=='200'?`<circle cx="260" cy="232" r="6" fill="var(--accent-bad)" class="blink"/>`:''}`;
+  $('rtSvg').innerHTML=s;
+  $('rtRes').innerHTML=hit>=0?`✅ 符合路由 <code>${routes[hit][0]} ${routes[hit][1]}</code> → 呼叫 <b>${routes[hit][2]}</b>${Object.keys(params).length?`<br>路徑參數：<code>${esc(JSON.stringify(params))}</code>`:''}`
+    :pathOk?`🟠 路徑存在，但沒有接受 <b>${rtMethod}</b> 方法的路由 → <b>405</b>。換個方法試試。`:`🔴 沒有任何路由符合這個路徑 → <b>404</b>。檢查拼字或版本（v1beta）。`;
+}
+document.querySelectorAll('#rtM button').forEach(b=>b.onclick=()=>{rtMethod=b.textContent;document.querySelectorAll('#rtM button').forEach(x=>x.classList.toggle('on',x===b));simG()});
+$('rtP').addEventListener('input',simG);
+rtEx.forEach(e=>{const b=document.createElement('button');b.textContent=`${e[0]} ${e[1].replace('/v1beta','…')}`;b.style.fontSize='.78rem';
+  b.onclick=()=>{rtMethod=e[0];$('rtP').value=e[1];document.querySelectorAll('#rtM button').forEach(x=>x.classList.toggle('on',x.textContent===e[0]));simG()};$('rtEx').appendChild(b)});
+simG();
+
+/* ---------- arch compare ---------- */
+let archM='llm',archT=null,archK=0;
+function drawArch(){
+  clearInterval(archT);archK=0;
+  document.querySelectorAll('#archBtns button').forEach(b=>b.classList.toggle('on',b.dataset.m===archM));
+  const svg=$('archSvg');
+  if(archM==='llm'){
+    const toks=['是','，','這','個','商','品','有','損','壞','。'];
+    const draw=()=>{let s=`<rect x="20" y="95" width="120" height="60" rx="10" fill="var(--bg-soft)" stroke="var(--accent-primary)" stroke-width="2"/><text x="80" y="122" text-anchor="middle" fill="var(--text-main)" font-weight="700" font-size="14">輸入</text><text x="80" y="142" text-anchor="middle" fill="var(--text-muted)" font-size="11">Prefill：平行</text>
+      <path d="M140 125 L190 125" stroke="var(--accent-primary)" stroke-width="3" class="flow"/>
+      <rect x="190" y="70" width="150" height="110" rx="14" fill="var(--bg-card)" stroke="var(--accent-third)" stroke-width="3" class="breathe"/>
+      <text x="265" y="112" text-anchor="middle" fill="var(--text-main)" font-weight="900" font-size="15">大型 LLM</text><text x="265" y="134" text-anchor="middle" fill="var(--text-muted)" font-size="12">數百億參數</text><text x="265" y="154" text-anchor="middle" fill="var(--text-muted)" font-size="12">第 ${Math.min(archK+1,toks.length)} 次執行</text>
+      <path d="M340 125 L380 125" stroke="var(--accent-third)" stroke-width="3" class="flow"/>
+      <path d="M560 70 C560 20 265 20 265 66" stroke="var(--accent-warn)" stroke-width="2.5" fill="none" class="flow"/>
+      <text x="410" y="32" text-anchor="middle" fill="var(--accent-warn)" font-size="12" font-weight="700">Decode 迴圈：新字接回輸入，整個模型再跑一次</text>
+      <circle cx="560" cy="50" r="5" fill="var(--accent-warn)" class="blink"/>`;
+      let x=385;toks.slice(0,archK).forEach((w,i)=>{s+=`<rect x="${x}" y="106" width="36" height="38" rx="7" fill="var(--accent-third)" opacity="${i===archK-1?1:.45}"/><text x="${x+18}" y="131" text-anchor="middle" fill="#fff" font-size="15">${w}</text>`;x+=40});
+      s+=`<text x="385" y="185" fill="var(--text-main)" font-size="13">已生成 ${archK} / ${toks.length} token　→　再用程式解析「是」</text>
+      <rect x="385" y="200" width="400" height="12" rx="6" fill="var(--bg-soft)"/><rect x="385" y="200" width="${400*archK/toks.length}" height="12" rx="6" fill="var(--accent-warn)"/>
+      <text x="790" y="211" fill="var(--text-muted)" font-size="12">耗時 ∝ 答案長度</text>`;
+      svg.innerHTML=s;archK=archK>=toks.length?0:archK+1};
+    draw();archT=setInterval(draw,380);
+    $('archTxt').innerHTML='生成式 LLM：輸入只讀一次（Prefill），但答案要<b>一個字一個字</b>生成（Decode）。每多一個字，就多跑一次「數百億參數」的模型。';
+  }else{
+    let on=0;
+    const draw=()=>{let s=`<rect x="20" y="70" width="150" height="110" rx="10" fill="var(--bg-soft)" stroke="var(--accent-primary)" stroke-width="2"/>
+      <text x="95" y="98" text-anchor="middle" fill="var(--text-main)" font-weight="700" font-size="14">input</text>
+      <text x="95" y="120" text-anchor="middle" fill="var(--text-muted)" font-size="11">＋[決策標記]</text>
+      <text x="95" y="140" text-anchor="middle" fill="var(--text-muted)" font-size="11">＋題目／選項標記</text>
+      <text x="95" y="166" text-anchor="middle" fill="var(--accent-primary)" font-size="11" font-weight="700">一次全部送入</text>
+      <path d="M170 125 L215 125" stroke="var(--accent-primary)" stroke-width="3" class="flow"/>
+      <rect x="215" y="60" width="190" height="130" rx="14" fill="var(--bg-card)" stroke="var(--accent-secondary)" stroke-width="3" class="breathe" filter="url(#glow)"/>
+      <text x="310" y="100" text-anchor="middle" fill="var(--text-main)" font-weight="900" font-size="15">共享編碼器</text>
+      <text x="310" y="122" text-anchor="middle" fill="var(--text-muted)" font-size="12">雙向注意力（BERT 類）</text>
+      <text x="310" y="142" text-anchor="middle" fill="var(--text-muted)" font-size="12">約數億參數</text>
+      <text x="310" y="168" text-anchor="middle" fill="var(--accent-secondary)" font-size="13" font-weight="700">只跑 1 次</text>`;
+      [['選擇頭 choice','replace 0.81',60],['評分頭 score','2.7 / 4',125],['是非頭 noul','P(是)=0.93',190]].forEach(([a,b,y],i)=>{
+        s+=`<path d="M405 125 C450 125 450 ${y} 500 ${y}" stroke="var(--accent-secondary)" stroke-width="2.5" fill="none" class="flow"/>
+        <rect x="500" y="${y-22}" width="170" height="44" rx="10" fill="var(--bg-soft)" stroke="var(--accent-secondary)" stroke-width="${on===i?3:1.5}"/>
+        <text x="585" y="${y+5}" text-anchor="middle" fill="var(--text-main)" font-size="13" font-weight="700">${a}</text>
+        <path d="M670 ${y} L720 ${y}" stroke="var(--accent-third)" stroke-width="2" class="flow"/>
+        <rect x="720" y="${y-18}" width="160" height="36" rx="8" fill="var(--bg-card)" stroke="var(--accent-third)" stroke-width="2"/>
+        <text x="800" y="${y+5}" text-anchor="middle" fill="var(--text-main)" font-size="13">${b}</text>`});
+      s+=`<circle cx="900" cy="${[60,125,190][on]}" r="6" fill="var(--accent-third)" class="blink"/><text x="895" y="245" text-anchor="end" fill="var(--text-muted)" font-size="12">輸出 token = 0，直接得到機率</text>`;
+      svg.innerHTML=s;on=(on+1)%3};
+    draw();archT=setInterval(draw,900);
+    $('archTxt').innerHTML='決策模型：input、題目、選項<b>一起</b>送進較小的共享編碼器，只跑<b>一次</b>；各種題型的專用輸出頭同時讀取結果，直接輸出機率。沒有 Decode 迴圈。';
+  }
+}
+document.querySelectorAll('#archBtns button').forEach(b=>b.onclick=()=>{archM=b.dataset.m;drawArch()});drawArch();
+
+/* ---------- Sim F: latency ---------- */
+let lfMode='seq';
+const lfI=$('lfI'),lfO=$('lfO'),lfQ=$('lfQ');
+function simF(){
+  const I=+lfI.value,O=+lfO.value,Q=+lfQ.value;
+  $('lfIv').textContent=I.toLocaleString();$('lfOv').textContent=O;$('lfQv').textContent=Q;
+  const qTok=40;
+  let pre,dec;
+  if(lfMode==='seq'){pre=Q*(I+qTok)/8000;dec=Q*O/30}
+  else{pre=(I+Q*qTok)/8000;dec=(O*Q*0.6+20)/30}
+  const llm=pre+dec, dm=0.015+(I+Q*qTok)/40000;
+  const mx=Math.max(llm,dm),W=330,sc=v=>W*v/mx;
+  let s=`<text x="10" y="30" fill="var(--text-main)" font-size="14" font-weight="700">🐢 生成式 LLM（${lfMode==='seq'?Q+' 次呼叫':'1 次，要寫 '+Q+' 個答案'}）</text>
+  <rect x="10" y="42" width="${W}" height="34" rx="8" fill="var(--bg-soft)"/>
+  <rect x="10" y="42" width="${Math.max(2,sc(pre))}" height="34" rx="8" fill="var(--accent-primary)"/>
+  <rect x="${10+sc(pre)}" y="42" width="${Math.max(2,sc(dec))}" height="34" rx="8" fill="var(--accent-warn)"/>
+  <text x="10" y="96" fill="var(--text-muted)" font-size="12"><tspan fill="var(--accent-primary)">■</tspan> Prefill ${pre.toFixed(2)} 秒　<tspan fill="var(--accent-warn)">■</tspan> Decode ${dec.toFixed(2)} 秒　合計 ${llm.toFixed(2)} 秒</text>
+  <text x="10" y="140" fill="var(--text-main)" font-size="14" font-weight="700">⚡ 決策模型（1 次前向計算）</text>
+  <rect x="10" y="152" width="${W}" height="34" rx="8" fill="var(--bg-soft)"/>
+  <rect x="10" y="152" width="${Math.max(3,sc(dm))}" height="34" rx="8" fill="var(--accent-secondary)" class="breathe"/>
+  <text x="10" y="206" fill="var(--text-muted)" font-size="12">合計 ${(dm*1000).toFixed(0)} 毫秒</text>
+  <text x="10" y="238" fill="var(--accent-third)" font-size="15" font-weight="900">約快 ${(llm/dm).toFixed(0)} 倍</text>
+  <circle cx="400" cy="233" r="6" fill="var(--accent-third)" class="blink"/>`;
+  $('lfSvg').innerHTML=s;
+  $('lfRes').innerHTML=`LLM 時間中有 <b>${(dec/llm*100).toFixed(0)}%</b> 花在逐字生成（Decode）。把回答長度拉到 1，可以看到差距縮小 —— 這正是決策模型「只算不寫」的原理。`;
+}
+[lfI,lfO,lfQ].forEach(x=>x.oninput=simF);
+document.querySelectorAll('#lfMode button').forEach(b=>b.onclick=()=>{lfMode=b.dataset.m;document.querySelectorAll('#lfMode button').forEach(x=>x.classList.toggle('on',x===b));simF()});
+simF();
+
+/* ---------- Timeline ---------- */
+const tl=[
+ ['2025','Laya','開源決策模型',"由 Nandakishor M. 開發的開源模型，被描述為「非自迴歸」的決策模型：一次前向計算就解出結構化判斷。有人認為 Jev 用的是類似做法。"],
+ ['2026/09','Jev','TypeSafe AI',"TypeSafe AI 推出 Jev，自稱 System One 模型，業界改稱「決策模型」。只吃文字，每百萬輸入 token 約 US$0.042，輸出免費。題型：noul / choice / score。"],
+ ['2026/10','gpt-6-luna','OpenAI',"OpenAI 推出 Jev 風格的 Decisions API，比 Jev 多了圖片輸入，每百萬輸入 token US$0.10。"],
+ ['2026/11','Gemini Decision 1','Google',"Google 推出 gemini-decision-1，模態最完整（文字、圖片、音訊、影片、PDF），題型與 Jev 相同，連是非題名稱 noul 也一樣。"]
+];
+let tli=1;const tlSvg=$('tlSvg');
+function drawTl(){
+  let s=`<line x1="80" y1="80" x2="880" y2="80" stroke="var(--border-color)" stroke-width="4"/>`;
+  s+=`<line x1="80" y1="80" x2="${120+tli*240}" y2="80" stroke="var(--accent-primary)" stroke-width="4" class="flow"/>`;
+  tl.forEach((t,i)=>{const x=120+i*240,on=i===tli;
+    s+=`<g data-i="${i}" style="cursor:pointer">
+     ${on?`<circle cx="${x}" cy="80" r="26" fill="none" stroke="var(--accent-primary)" stroke-width="3" class="pulse-ring"/>`:''}
+     <circle cx="${x}" cy="80" r="${on?22:16}" fill="${i===1?'var(--accent-warn)':'var(--bg-card)'}" stroke="${i<=tli?'var(--accent-primary)':'var(--border-color)'}" stroke-width="3" ${on?'class="breathe" filter="url(#glow)"':''}/>
+     ${i===1?`<text x="${x}" y="86" text-anchor="middle" font-size="16">🥇</text>`:''}
+     <text x="${x}" y="38" text-anchor="middle" fill="var(--text-muted)" font-size="14">${t[0]}</text>
+     <text x="${x}" y="135" text-anchor="middle" fill="${on?'var(--accent-primary)':'var(--text-main)'}" font-size="16" font-weight="900">${t[1]}</text>
+     <text x="${x}" y="158" text-anchor="middle" fill="var(--text-muted)" font-size="13">${t[2]}</text></g>`});
+  tlSvg.innerHTML=s;$('tlTxt').innerHTML=`<b>${tl[tli][1]}</b>（${tl[tli][0]}）：${tl[tli][3]}`;
+}
+tlSvg.addEventListener('click',e=>{const g=e.target.closest('g[data-i]');if(g){tli=+g.dataset.i;drawTl()}});drawTl();
+
+/* ---------- AR vs decision ---------- */
+let arMode='gen',arTimer=null;
+function drawAr(){
+  clearInterval(arTimer);const svg=$('arSvg');
+  document.querySelectorAll('#arBtns button').forEach(b=>b.classList.toggle('on',b.dataset.m===arMode));
+  if(arMode==='gen'){
+    const toks=['這','位','學生','的','答案','大致','正確','，','我','給','3','分','。'];
+    let k=0;
+    const render=()=>{let s=`<rect x="20" y="70" width="140" height="60" rx="12" fill="var(--bg-soft)" stroke="var(--accent-primary)" stroke-width="2"/><text x="90" y="106" text-anchor="middle" fill="var(--text-main)" font-weight="700">輸入</text>`;
+      s+=`<path d="M160 100 L215 100" stroke="var(--accent-primary)" stroke-width="3" class="flow"/>`;
+      s+=`<circle cx="260" cy="100" r="42" fill="var(--bg-card)" stroke="var(--accent-third)" stroke-width="3" class="breathe"/><text x="260" y="105" text-anchor="middle" fill="var(--text-main)" font-weight="700" font-size="14">LLM</text>`;
+      s+=`<path d="M300 100 C330 40 230 30 240 58" stroke="var(--accent-warn)" stroke-width="2" fill="none" class="flow"/><text x="300" y="30" fill="var(--accent-warn)" font-size="12">每個字都回頭再算一次</text>`;
+      let x=320;toks.slice(0,k).forEach((w,i)=>{const wd=14+w.length*16;s+=`<rect x="${x}" y="82" width="${wd}" height="36" rx="8" fill="var(--accent-third)" opacity="${i===k-1?1:.45}"/><text x="${x+wd/2}" y="106" text-anchor="middle" fill="#fff" font-size="14">${w}</text>`;x+=wd+6});
+      s+=`<text x="320" y="160" fill="var(--text-muted)" font-size="13">已生成 ${k} 個 token → 還要再解析文字才能拿到「3 分」</text>`;
+      svg.innerHTML=s;k=k>=toks.length?0:k+1};
+    render();arTimer=setInterval(render,420);
+    $('arTxt').innerHTML='生成式 LLM 是<b>自迴歸</b>的：一次只產生一個 token，下一個要等上一個算完。答案越長越慢、越貴，最後還得自己從文字裡抓出「3 分」。';
+  }else{
+    let on=true;
+    const render=()=>{let s=`<rect x="20" y="70" width="140" height="60" rx="12" fill="var(--bg-soft)" stroke="var(--accent-primary)" stroke-width="2"/><text x="90" y="106" text-anchor="middle" fill="var(--text-main)" font-weight="700">輸入＋題目</text>`;
+      s+=`<path d="M160 100 L215 100" stroke="var(--accent-primary)" stroke-width="3" class="flow"/>`;
+      s+=`<circle cx="270" cy="100" r="46" fill="var(--bg-card)" stroke="var(--accent-secondary)" stroke-width="3" class="breathe" filter="url(#glow)"/><text x="270" y="96" text-anchor="middle" fill="var(--text-main)" font-weight="700" font-size="13">決策模型</text><text x="270" y="114" text-anchor="middle" fill="var(--text-muted)" font-size="11">一次前向計算</text>`;
+      [['noul','P(是)=0.93',40],['choice','replace 0.81',100],['score','2.7 / 4',160]].forEach(([a,b,y],i)=>{
+        s+=`<path d="M316 100 C380 100 380 ${y} 450 ${y}" stroke="var(--accent-secondary)" stroke-width="2.5" fill="none" class="flow"/>
+        <rect x="450" y="${y-20}" width="230" height="40" rx="10" fill="var(--bg-soft)" stroke="var(--accent-secondary)" stroke-width="2" opacity="${on?1:.5}"/>
+        <text x="465" y="${y+5}" fill="var(--accent-secondary)" font-weight="700" font-size="14">${a}</text><text x="665" y="${y+5}" text-anchor="end" fill="var(--text-main)" font-size="14">${b}</text>`});
+      s+=`<text x="710" y="95" fill="var(--text-main)" font-size="14" font-weight="700">輸出 token = 0</text><text x="710" y="118" fill="var(--text-muted)" font-size="13">多題同時回傳數字</text><circle cx="935" cy="90" r="6" fill="var(--accent-secondary)" class="blink"/>`;
+      svg.innerHTML=s;on=!on};
+    render();arTimer=setInterval(render,900);
+    $('arTxt').innerHTML='決策模型是<b>非自迴歸</b>的：答案空間事先固定（是非、選項、量尺），模型一次計算就同時填好所有題目的機率。不用逐字生成，所以快、便宜，結果還能直接給程式用。';
+  }
+}
+document.querySelectorAll('#arBtns button').forEach(b=>b.onclick=()=>{arMode=b.dataset.m;drawAr()});drawAr();
+
+/* ---------- Sim E: Jevons ---------- */
+const jvE=$('jvE'),jvK=$('jvK');
+function simE(){
+  const E=+jvE.value,k=+jvK.value;$('jvEv').textContent=E+' 倍';$('jvKv').textContent=k.toFixed(2);
+  const unit=100/E,demand=100*Math.pow(E,k),total=100*Math.pow(E,k-1);
+  const rows=[['每單位資源用量',unit,'var(--accent-secondary)'],['服務需求量',demand,'var(--accent-third)'],['總資源用量',total,total>100?'var(--accent-bad)':'var(--accent-primary)']];
+  const mx=Math.log10(Math.max(...rows.map(r=>r[1]),100)*1.2),mn=Math.log10(Math.min(...rows.map(r=>r[1]),100)/1.5);
+  const sc=v=>20+360*(Math.log10(v)-mn)/(mx-mn);
+  let s='';const bx=sc(100);
+  rows.forEach((r,i)=>{const y=30+i*62,w=sc(r[1])-20;
+    s+=`<text x="20" y="${y}" fill="var(--text-main)" font-size="13" font-weight="700">${r[0]}</text>
+    <rect x="20" y="${y+8}" width="${Math.max(3,w)}" height="28" rx="7" fill="${r[2]}" ${i===2?'class="breathe"':''}/>
+    <text x="${w>300?w+12:Math.max(3,w)+28}" y="${y+28}" fill="${w>300?'#fff':'var(--text-main)'}" text-anchor="${w>300?'end':'start'}" font-weight="700" font-size="13">${r[1]>=1000?Math.round(r[1]).toLocaleString():r[1].toFixed(1)}</text>`});
+  s+=`<line x1="${bx}" y1="14" x2="${bx}" y2="208" stroke="var(--accent-warn)" stroke-width="2" stroke-dasharray="5 4"/><text x="${bx}" y="224" text-anchor="middle" fill="var(--accent-warn)" font-size="12">原本 = 100（對數刻度）</text>`;
+  if(total>100)s+=`<circle cx="400" cy="160" r="7" fill="var(--accent-bad)" class="blink"/>`;
+  $('jvSvg').innerHTML=s;
+  const r=(k*100).toFixed(0);
+  $('jvRes').innerHTML=total>100.5?`🔥 <b>傑文斯悖論發生！</b>效率提高 ${E} 倍，總用量卻變成原本的 <b>${(total/100).toFixed(2)} 倍</b>。`:(total<99.5?(k>0.05?`🟡 部分反彈：省下的被需求增加吃掉一部分，總用量降為原本的 <b>${(total/100).toFixed(2)} 倍</b>（若需求不變應為 ${(1/E).toFixed(2)} 倍）。`:`🟢 需求幾乎不變，效率提升完全轉成節省：總用量降為 <b>${(total/100).toFixed(2)} 倍</b>。`):`⚖️ ε = 1：需求增加剛好抵銷效率提升，總用量不變。`);
+}
+[jvE,jvK].forEach(x=>x.oninput=()=>{document.querySelectorAll('#jvPre button').forEach(b=>b.classList.remove('on'));simE()});
+document.querySelectorAll('#jvPre button').forEach(b=>b.onclick=()=>{jvE.value=b.dataset.e;jvK.value=b.dataset.k;simE();document.querySelectorAll('#jvPre button').forEach(x=>x.classList.toggle('on',x===b))});
+simE();
+
+
+/* ---------- response examples ---------- */
+const RS={
+ noul:{json:{answers:{is_damaged:{type:'noul',noul:0.97,confidence:0.97}},usage:{total_input_tokens:42,total_output_tokens:0,total_tokens:42}},
+  rows:[['type','題型，固定為 "noul"'],['noul','「是」的機率（0.01～0.99）'],['1 - noul','「否」的機率（自己算）'],['confidence','= max(noul, 1 − noul)']],
+  sdk:`ans = result.answers["is_damaged"]      # 用題目鍵名取出這一題
+
+print(ans.type)          # 'noul'
+print(ans.noul)          # 0.97  → 「是」的機率
+print(1 - ans.noul)      # 0.03  → 「否」的機率
+print(ans.confidence)    # 0.97
+
+# 轉成是／否：用 0.5 當分界
+is_yes = ans.noul >= 0.5
+
+# 搭配信心門檻：不夠確定就交給人工
+if ans.confidence >= 0.8:
+    print("自動判定：", "是" if is_yes else "否")
+else:
+    print("信心不足，轉人工複核")`,
+  rest:`data = r.json()                           # requests 回傳的 dict
+ans = data["answers"]["is_damaged"]
+
+print(ans["type"])        # 'noul'
+print(ans["noul"])        # 0.97
+print(1 - ans["noul"])    # 0.03
+print(ans["confidence"])  # 0.97
+
+is_yes = ans["noul"] >= 0.5
+if ans["confidence"] >= 0.8:
+    print("自動判定：", "是" if is_yes else "否")
+else:
+    print("信心不足，轉人工複核")`},
+ choice:{json:{answers:{next_action:{type:'choice',choice:'wait',probabilities:{pursue:0.18,wait:0.67,bless:0.10,other:0.05},confidence:0.67}},usage:{total_input_tokens:96,total_output_tokens:0,total_tokens:96}},
+  rows:[['type','題型，固定為 "choice"'],['choice','機率最高的選項 ID（字串）'],['probabilities','dict：{選項ID: 機率}，總和 = 1'],['confidence','被選中選項的機率']],
+  sdk:`ans = result.answers["next_action"]
+
+print(ans.type)                       # 'choice'
+print(ans.choice)                     # 'wait'  → 最可能的選項 ID
+print(ans.confidence)                 # 0.67
+print(ans.probabilities)              # {'pursue': 0.18, 'wait': 0.67, ...}
+print(ans.probabilities["pursue"])    # 0.18  → 取某個選項的機率
+
+# 依機率由高到低排序，看第二名是誰
+ranked = sorted(ans.probabilities.items(), key=lambda kv: kv[1], reverse=True)
+(top, p1), (second, p2) = ranked[0], ranked[1]
+print(f"第一名 {top} {p1:.2f}，第二名 {second} {p2:.2f}，差距 {p1 - p2:.2f}")
+
+# 選項 ID 對照回中文
+labels = {"pursue": "追求", "wait": "觀望", "bless": "祝福", "other": "其他"}
+print("建議：", labels[ans.choice])
+
+# 前兩名太接近時，代表模型拿不定主意
+if p1 - p2 < 0.15:
+    print("兩個選項很接近，建議人工判斷")`,
+  rest:`data = r.json()
+ans = data["answers"]["next_action"]
+
+print(ans["type"])                      # 'choice'
+print(ans["choice"])                    # 'wait'
+print(ans["confidence"])                # 0.67
+print(ans["probabilities"]["pursue"])   # 0.18
+
+ranked = sorted(ans["probabilities"].items(), key=lambda kv: kv[1], reverse=True)
+(top, p1), (second, p2) = ranked[0], ranked[1]
+print(f"第一名 {top} {p1:.2f}，第二名 {second} {p2:.2f}")
+
+labels = {"pursue": "追求", "wait": "觀望", "bless": "祝福", "other": "其他"}
+print("建議：", labels[ans["choice"]])`},
+ score:{json:{answers:{grade:{type:'score',score:2.18,legend:{"0":"完全錯誤","1":"部分正確","2":"大致正確","3":"完整正確"},probabilities:{"0":0.02,"1":0.08,"2":0.60,"3":0.30},confidence:0.60}},usage:{total_input_tokens:128,total_output_tokens:0,total_tokens:128}},
+  rows:[['type','題型，固定為 "score"'],['score','加權平均 = Σ 等級 × 機率（可有小數）'],['legend','dict：{"0": 第 0 級說明, …}，鍵是字串'],['probabilities','dict：{"0": 機率, …}，鍵是字串'],['confidence','最可能等級的機率']],
+  sdk:`g = result.answers["grade"]
+
+print(g.type)            # 'score'
+print(g.score)           # 2.18  → 加權平均分數（0.02×0 + 0.08×1 + 0.60×2 + 0.30×3）
+print(g.confidence)      # 0.60
+print(g.legend)          # {'0': '完全錯誤', '1': '部分正確', ...}
+print(g.probabilities)   # {'0': 0.02, '1': 0.08, '2': 0.60, '3': 0.30}
+
+# 方法 1：四捨五入加權分數
+level_round = round(g.score)                         # 2
+
+# 方法 2：取「機率最高」的等級（鍵是字串！）
+level_key = max(g.probabilities, key=g.probabilities.get)   # '2'
+level_top = int(level_key)                           # 2
+print("最可能等級：", level_top, g.legend[level_key])  # 2 大致正確
+
+# 換算成 100 分制
+max_level = len(g.legend) - 1                        # 3
+print("百分制：", round(g.score / max_level * 100))   # 73
+
+# 逐級列出機率
+for k in sorted(g.legend, key=int):
+    print(f"{k} {g.legend[k]:6s} {g.probabilities[k]:.2f}")`,
+  rest:`data = r.json()
+g = data["answers"]["grade"]
+
+print(g["score"])          # 2.18
+print(g["confidence"])     # 0.60
+
+level_key = max(g["probabilities"], key=g["probabilities"].get)  # '2'
+print("最可能等級：", int(level_key), g["legend"][level_key])
+
+max_level = len(g["legend"]) - 1
+print("百分制：", round(g["score"] / max_level * 100))
+
+for k in sorted(g["legend"], key=int):
+    print(f"{k} {g['legend'][k]:6s} {g['probabilities'][k]:.2f}")`},
+};
+RS.all={json:{answers:{is_damaged:RS.noul.json.answers.is_damaged,next_action:RS.choice.json.answers.next_action,grade:RS.score.json.answers.grade},usage:{total_input_tokens:150,total_output_tokens:0,total_tokens:150}},
+  rows:[['answers','每題一個物件，鍵名 = 你在 questions 取的名字'],['answers.X.type','依 type 決定要讀哪些欄位'],['usage.total_input_tokens','輸入 token（共用 input 只算一次）'],['usage.total_output_tokens','固定為 0']],
+  sdk:`# 不知道每題是什麼題型時，用 type 分流，一次讀完全部
+for name, ans in result.answers.items():
+    if ans.type == "noul":
+        print(f"{name}: P(是)={ans.noul:.2f}")
+    elif ans.type == "choice":
+        print(f"{name}: {ans.choice}（{ans.confidence:.2f}）")
+    elif ans.type == "score":
+        key = max(ans.probabilities, key=ans.probabilities.get)
+        print(f"{name}: score={ans.score:.2f}，最可能 {ans.legend[key]}")
+
+print("輸入 token：", result.usage.total_input_tokens)`,
+  rest:`data = r.json()
+
+for name, ans in data["answers"].items():
+    t = ans["type"]
+    if t == "noul":
+        print(f"{name}: P(是)={ans['noul']:.2f}")
+    elif t == "choice":
+        print(f"{name}: {ans['choice']}（{ans['confidence']:.2f}）")
+    elif t == "score":
+        key = max(ans["probabilities"], key=ans["probabilities"].get)
+        print(f"{name}: score={ans['score']:.2f}，最可能 {ans['legend'][key]}")
+
+print("輸入 token：", data["usage"]["total_input_tokens"])`};
+let rsT='noul',rsW='sdk';
+function rsShow(){
+  const d=RS[rsT];const js=JSON.stringify(d.json,null,2);raw.respEx=js;$('respEx').innerHTML=hl(js,'json');
+  $('rsJsonLbl').textContent=`回應範例（${rsT==='all'?'三題一起':rsT}）`;
+  $('rsTable').innerHTML='<tr><th>欄位</th><th>意思</th></tr>'+d.rows.map(r=>`<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td></tr>`).join('');
+  const c=d[rsW];raw.rsCode=c;$('rsCode').innerHTML=hl(c);
+  $('rsCodeLbl').textContent=rsW==='sdk'?'SDK：result = client.decisions.create(...)':'REST：r = requests.post(...)';
+  document.querySelectorAll('#rsType button').forEach(b=>b.classList.toggle('on',b.dataset.r===rsT));
+  document.querySelectorAll('#rsWay button').forEach(b=>b.classList.toggle('on',b.dataset.w===rsW));
+}
+document.querySelectorAll('#rsType button').forEach(b=>b.onclick=()=>{rsT=b.dataset.r;rsShow()});
+document.querySelectorAll('#rsWay button').forEach(b=>b.onclick=()=>{rsW=b.dataset.w;rsShow()});
+rsShow();
+
 /* ---------- question builder ---------- */
 const qb={
  noul:`"is_late": {
@@ -1213,7 +2333,7 @@ const ex=[
  {t:'④ 多題同時送出 + if 分流',d:'一份客服工單同時問 noul、choice、score，再用 if 組合判斷是否自動處理。',id:'ex-4',n:'共用輸入只計算一次 token，三題彼此獨立評估。'},
  {t:'⑤ 圖片輸入：判斷照片內容',d:'兩種讀檔方式：A 是執行時跳出視窗從電腦上傳；B 是讀取已經在 Colab（或掛載的雲端硬碟）裡的檔案，適合大量處理。',id:'ex-5',la:'方法 A：files.upload() 從電腦上傳',id2:'ex-5b',lb:'方法 B：讀取 Colab 上已有的檔案（/content 或雲端硬碟）',n:'⚠️ 內容區塊的寫法依官方欄位表（type / data / mime_type / resolution）組成；若你的 SDK 版本回報格式錯誤，請對照官方文件中的圖片範例調整。方法 B 的路徑請以左側 📁 面板「複製路徑」取得最準。'},
  {t:'⑥ PDF 輸入：發票檢查',d:'A 是單一檔案上傳；B 是批次讀取 Colab 資料夾裡所有 PDF，結果整理成表格。內嵌上限 50 MB，更大的檔案應改用 Files API 上傳。',id:'ex-6',la:'方法 A：files.upload() 從電腦上傳',id2:'ex-6b',lb:'方法 B：批次讀取 Colab 資料夾中已有的 PDF'},
- {t:'⑦ 不用 SDK：requests 直接打 REST',d:'SDK 版本不夠新時的備案，也方便看到原始 JSON 回應與錯誤碼。',id:'ex-7',n:'被安全過濾擋下時會回 HTTP 400，error.code 會告訴你原因。'}
+ {t:'⑦ REST API 寫法：金鑰放在 Header',d:'不用 SDK，直接用 HTTP POST 呼叫端點；API Key 放在 x-goog-api-key 這個 Header 裡。適合 SDK 版本不夠新、或想看原始 JSON 與錯誤碼的情況。',id:'ex-7',la:'方法 A：Python requests（推薦，含錯誤處理）',id2:'ex-7b',lb:'方法 B：在 Colab 儲存格中用 curl',n:'REST 回傳的是 JSON（dict），用 a["next_action"]["choice"] 取值；SDK 回傳的是物件，用 a["next_action"].choice 取值，這是兩種寫法最大的差別。金鑰放 Header 比放網址 ?key= 安全，不會出現在網址列、伺服器日誌或瀏覽紀錄中。'}
 ];
 const exNav=document.getElementById('exNav');
 ex.forEach((e,i)=>{const b=document.createElement('button');b.textContent=e.t.split('：')[0];b.onclick=()=>showEx(i);exNav.appendChild(b)});
