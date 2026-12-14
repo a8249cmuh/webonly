@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dopamine">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>從 LLM 聊天到 AI Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* 設計構想
+   VOICE：給大一學生的課堂講義，明亮、好操作、一步一步
+   IDEA：一條「能力堆疊」的路線：聊天 → 查資料 → 方法論 → 外框 → 改大腦 → 自己動手 → 工具接口
+   PICTURE：每章一張會動的 SVG 原理圖 + 一個可以親手操作的模擬器
+   COLOUR/TYPE：多巴胺（預設）、白天、黑夜三主題；Noto Sans TC + JetBrains Mono
+   LAYOUT：頂部章節選單切換章節，單欄閱讀，模擬器卡片全寬 */
+
+/* ===== 三種主題的色彩變數（light/dark 為檢視器自動主題的對應） ===== */
+:root[data-theme="dopamine"]{--bg-main:#FEFCE8;--bg-subtle:#E0F2FE;--bg-card:#FFFFFF;--text-main:#0C4A6E;--text-muted:#0369A1;--border-color:#38BDF8;--accent-primary:#0284C7;--accent-secondary:#F59E0B;--accent-warn:#F97316;--good:#059669;--bad:#DC2626;--card-shadow:4px 4px 0px #FACC15;--card-border-width:2px;--code-bg:#0C4A6E;--code-ink:#E0F2FE;--grid:#BAE6FD;color-scheme:light}
+:root[data-theme="day"],:root[data-theme="light"]{--bg-main:#F8FAFC;--bg-subtle:#EEF2F7;--bg-card:#FFFFFF;--text-main:#0F172A;--text-muted:#475569;--border-color:#E2E8F0;--accent-primary:#2563EB;--accent-secondary:#0D9488;--accent-warn:#F59E0B;--good:#10B981;--bad:#DC2626;--card-shadow:0 4px 20px -2px rgba(15,23,42,.08);--card-border-width:1px;--code-bg:#0F172A;--code-ink:#E2E8F0;--grid:#E2E8F0;color-scheme:light}
+:root[data-theme="night"],:root[data-theme="dark"]{--bg-main:#0B0F19;--bg-subtle:#111827;--bg-card:#151C2C;--text-main:#F8FAFC;--text-muted:#94A3B8;--border-color:#26334D;--accent-primary:#38BDF8;--accent-secondary:#A855F7;--accent-warn:#FBBF24;--good:#34D399;--bad:#F87171;--card-shadow:0 8px 30px rgba(0,0,0,.45);--card-border-width:1px;--code-bg:#05080F;--code-ink:#CBD5E1;--grid:#1E293B;color-scheme:dark}
+
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--bg-main);color:var(--text-main);font:16px/1.7 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;transition:background .3s,color .3s}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+code{overflow-wrap:anywhere}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent-secondary);outline-offset:2px}
+
+/* ===== SVG 微互動動畫 ===== */
+@keyframes svg-breathe{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.08);opacity:1}}
+@keyframes svg-pulse-ring{0%{transform:scale(.95);opacity:.8}100%{transform:scale(1.6);opacity:0}}
+@keyframes svg-dash-flow{to{stroke-dashoffset:-24}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes fade-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.breathe{animation:svg-breathe 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.pulse{animation:svg-pulse-ring 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+.flow{stroke-dasharray:8 4;animation:svg-dash-flow 1s linear infinite}
+.flow-slow{stroke-dasharray:6 6;animation:svg-dash-flow 2.2s linear infinite}
+.blink{animation:blink 1.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ================= 頂部導覽列 ================= -->
+<style>
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg-main) 88%,transparent);backdrop-filter:blur(10px);border-bottom:var(--card-border-width) solid var(--border-color)}
+.top-row{display:flex;align-items:center;gap:12px;padding:10px max(4vw,14px) 4px;flex-wrap:wrap}
+.brand{font-weight:900;font-size:18px;line-height:1.2;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.stamp{font:500 11px "JetBrains Mono",monospace;color:var(--text-muted);opacity:.8}
+.themes{margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap}
+.themes button{border:var(--card-border-width) solid var(--border-color);background:var(--bg-card);color:var(--text-main);border-radius:999px;padding:6px 12px;font-size:13px;min-height:36px}
+.themes button[aria-pressed="true"]{background:var(--accent-primary);color:#fff;border-color:var(--accent-primary)}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:8px max(4vw,14px) 12px;scrollbar-width:thin}
+.tabs button{flex:none;border:var(--card-border-width) solid var(--border-color);background:var(--bg-card);color:var(--text-main);border-radius:12px;padding:8px 14px;min-height:44px;font-size:14px;font-weight:500;transition:.2s}
+.tabs button b{color:var(--accent-primary);margin-inline-end:6px}
+.tabs button.on{background:var(--accent-primary);color:#fff;border-color:var(--accent-primary);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent-primary) 30%,transparent)}
+.tabs button.on b{color:#fff}
+</style>
+<header class="top">
+  <div class="top-row">
+    <div class="brand">從 LLM 聊天到 AI Agent <span class="stamp" id="stamp">2026.12.14.A</span></div>
+    <div class="themes" role="group" aria-label="主題切換">
+      <button data-theme-btn="dopamine">🌈 多巴胺</button>
+      <button data-theme-btn="day">☀️ 白天</button>
+      <button data-theme-btn="night">🌙 黑夜</button>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="章節"></nav>
+</header>
+
+<!-- ================= 共用版面樣式 ================= -->
+<style>
+main{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,14px) 80px}
+.chap{animation:fade-in .35s ease}
+.chap[hidden]{display:none}
+.kicker{color:var(--accent-secondary);font-weight:700;font-size:14px}
+h1{font-size:clamp(28px,4.4vw,46px);line-height:1.1;margin:.15em 0 .35em;text-wrap:balance;font-weight:900}
+h2{font-size:clamp(20px,2.6vw,26px);line-height:1.25;margin:0 0 .4em}
+h3{font-size:18px;margin:0 0 .3em}
+.lead{font-size:17px;max-width:68ch;color:var(--text-main)}
+.muted{color:var(--text-muted)}
+.card{background:var(--bg-card);border:var(--card-border-width) solid var(--border-color);border-radius:18px;box-shadow:var(--card-shadow);padding:clamp(16px,2.4vw,26px);margin:22px 0}
+.fig svg{width:100%;height:auto;display:block}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:820px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.pt{background:var(--bg-subtle);border-radius:14px;padding:14px 16px}
+.pt h3{color:var(--accent-primary)}
+.pt p{margin:0;font-size:15px}
+.sim-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--accent-secondary);color:#fff}
+.badge .dot{width:8px;height:8px;border-radius:50%;background:#fff}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:10px 0}
+.ctrl label{font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+input[type=range]{accent-color:var(--accent-primary);width:min(260px,60vw);height:32px}
+select{font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:var(--card-border-width) solid var(--border-color);background:var(--bg-card);color:var(--text-main);min-height:44px;max-width:100%}
+.btn{border:0;border-radius:12px;padding:10px 16px;min-height:44px;background:var(--accent-primary);color:#fff;font-weight:700;font-size:15px}
+.btn.ghost{background:transparent;color:var(--accent-primary);border:var(--card-border-width) solid var(--accent-primary)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;min-height:44px}
+.switch input{appearance:none;width:44px;height:24px;border-radius:999px;background:var(--grid);position:relative;transition:.2s;margin:0;flex:none}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.switch input:checked{background:var(--accent-primary)}
+.switch input:checked::after{left:23px}
+.out{background:var(--bg-subtle);border-radius:12px;padding:12px 14px;font-size:15px;min-height:48px}
+.out.good{border-inline-start:5px solid var(--good)}
+.out.bad{border-inline-start:5px solid var(--bad)}
+.out.warn{border-inline-start:5px solid var(--accent-warn)}
+.bar{height:22px;background:var(--grid);border-radius:999px;overflow:hidden;position:relative}
+.bar>i{display:block;height:100%;background:var(--accent-primary);border-radius:999px;transition:width .35s}
+.row{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.code{position:relative;margin:14px 0}
+.code pre{background:var(--code-bg);color:var(--code-ink);border-radius:14px;padding:46px 16px 16px;font-size:13px;line-height:1.6;overflow-x:auto;margin:0}
+.code .cap{position:absolute;top:10px;left:16px;font-size:12px;color:var(--code-ink);opacity:.7}
+.copy{position:absolute;top:8px;right:8px;border:0;border-radius:8px;padding:6px 12px;font-size:13px;background:var(--accent-secondary);color:#fff;min-height:32px}
+.nav-foot{display:flex;justify-content:space-between;gap:10px;margin-top:30px;flex-wrap:wrap}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--grid);text-align:left;vertical-align:top}
+th{color:var(--accent-primary);font-size:14px}
+.scroll{overflow-x:auto}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:8px;background:var(--bg-subtle);color:var(--text-muted);margin:2px}
+.note{font-size:13px;color:var(--text-muted)}
+.qa{border-inline-start:5px solid var(--accent-secondary)}
+</style>
+
+<main id="main">
+
+<!-- ======================================================
+     第 1 章：LLM 的聊天對話
+     ====================================================== -->
+<section class="chap" id="c1" data-title="LLM 聊天">
+  <div class="kicker">第 1 章・起點</div>
+  <h1>LLM 聊天，其實是「一直猜下一個字」</h1>
+  <p class="lead">ChatGPT、Gemini、Claude 這類大型語言模型（LLM）讀了大量文字後，學會一件事：<b>給一段文字，預測下一個 token（字或字的片段）最可能是什麼</b>。它把猜到的字接回去，再猜下一個，一直重複，就變成一段回答。這種「接一個、再猜一個」的方式叫做<b>自迴歸生成</b>。</p>
+
+  <div class="card fig">
+    <svg viewBox="0 0 760 250" role="img" aria-label="自迴歸生成示意圖">
+      <defs>
+        <filter id="glow1"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent-primary)"/></marker>
+      </defs>
+      <!-- 輸入 token -->
+      <text x="20" y="40" fill="var(--text-muted)" font-size="14">輸入（Prompt）</text>
+      <g font-size="18" font-weight="700">
+        <rect x="20" y="58" width="44" height="40" rx="8" fill="var(--bg-subtle)" stroke="var(--border-color)"/><text x="42" y="84" text-anchor="middle" fill="var(--text-main)">今</text>
+        <rect x="70" y="58" width="44" height="40" rx="8" fill="var(--bg-subtle)" stroke="var(--border-color)"/><text x="92" y="84" text-anchor="middle" fill="var(--text-main)">天</text>
+        <rect x="120" y="58" width="44" height="40" rx="8" fill="var(--bg-subtle)" stroke="var(--border-color)"/><text x="142" y="84" text-anchor="middle" fill="var(--text-main)">天</text>
+        <rect x="170" y="58" width="44" height="40" rx="8" fill="var(--bg-subtle)" stroke="var(--border-color)"/><text x="192" y="84" text-anchor="middle" fill="var(--text-main)">氣</text>
+        <rect x="220" y="58" width="44" height="40" rx="8" fill="var(--bg-subtle)" stroke="var(--border-color)"/><text x="242" y="84" text-anchor="middle" fill="var(--text-main)">很</text>
+      </g>
+      <path d="M272 78 H340" stroke="var(--accent-primary)" stroke-width="3" fill="none" class="flow" marker-end="url(#ar)"/>
+      <!-- LLM 本體 -->
+      <rect x="350" y="38" width="160" height="82" rx="18" fill="var(--accent-primary)" opacity=".25" class="breathe" filter="url(#glow1)"/>
+      <rect x="356" y="44" width="148" height="70" rx="16" fill="var(--bg-card)" stroke="var(--accent-primary)" stroke-width="3"/>
+      <text x="430" y="74" text-anchor="middle" font-size="20" font-weight="900" fill="var(--accent-primary)">LLM</text>
+      <text x="430" y="98" text-anchor="middle" font-size="12" fill="var(--text-muted)">數十億個參數</text>
+      <path d="M512 78 H572" stroke="var(--accent-primary)" stroke-width="3" fill="none" class="flow" marker-end="url(#ar)"/>
+      <!-- 機率輸出 -->
+      <text x="585" y="40" fill="var(--text-muted)" font-size="14">下一個 token 的機率</text>
+      <g font-size="14" fill="var(--text-main)">
+        <rect x="585" y="52" width="120" height="16" rx="4" fill="var(--accent-primary)"/><text x="712" y="65">好</text>
+        <rect x="585" y="74" width="80" height="16" rx="4" fill="var(--accent-primary)" opacity=".7"/><text x="672" y="87">熱</text>
+        <rect x="585" y="96" width="44" height="16" rx="4" fill="var(--accent-primary)" opacity=".5"/><text x="636" y="109">冷</text>
+        <rect x="585" y="118" width="12" height="16" rx="4" fill="var(--accent-primary)" opacity=".35"/><text x="604" y="131">香蕉</text>
+      </g>
+      <circle cx="712" cy="60" r="12" fill="none" stroke="var(--accent-secondary)" stroke-width="3" class="pulse"/>
+      <!-- 回接箭頭 -->
+      <path d="M650 150 C650 215, 290 225, 280 108" stroke="var(--accent-secondary)" stroke-width="3" fill="none" class="flow-slow" marker-end="url(#ar)"/>
+      <text x="465" y="226" text-anchor="middle" font-size="14" fill="var(--accent-secondary)" font-weight="700">選出一個字，接回輸入後面，再猜下一個（重複到結束）</text>
+    </svg>
+  </div>
+
+  <!-- 模擬器 1：溫度 -->
+  <div class="card">
+    <div class="sim-head"><span class="badge"><span class="dot blink"></span>互動模擬器</span><h2>拉動「溫度」，看模型怎麼選字</h2></div>
+    <p class="muted">溫度（temperature）低，模型幾乎只選最高機率的字，回答穩定；溫度高，冷門的字也有機會被選到，比較有創意，也比較容易亂講。</p>
+    <div class="ctrl">
+      <label>溫度 T = <b id="tVal" class="mono">0.8</b><input type="range" id="temp" min="0.1" max="2" step="0.1" value="0.8"></label>
+      <button class="btn" id="sampleBtn">抽一個字</button>
+      <button class="btn ghost" id="sampleReset">重來</button>
+    </div>
+    <div class="grid2">
+      <div id="probBars"></div>
+      <div>
+        <div class="out" style="font-size:20px">今天天氣很<b id="sampled" style="color:var(--accent-secondary)"></b><span class="blink">▍</span></div>
+        <p class="note" id="tNote"></p>
+        <p class="note">機率為示範用的假數值。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 模擬器 2：上下文視窗 -->
+  <div class="card">
+    <div class="sim-head"><span class="badge"><span class="dot blink"></span>互動模擬器</span><h2>模型有「記憶」嗎？上下文視窗</h2></div>
+    <p class="muted">模型本身不會記得上一句。每次你按送出，聊天程式會把<b>整段對話紀錄</b>重新送給模型。可以放進去的長度有上限，叫做<b>上下文視窗（context window）</b>。超過上限時，最舊的訊息就會被丟掉。</p>
+    <div class="ctrl"><label>上下文視窗大小：<b id="ctxVal" class="mono">300</b> tokens<input type="range" id="ctx" min="60" max="420" step="20" value="300"></label></div>
+    <div id="ctxList"></div>
+    <div class="out" id="ctxOut" style="margin-top:10px"></div>
+  </div>
+
+  <div class="grid3">
+    <div class="pt"><h3>Token</h3><p>模型處理文字的最小單位。中文常常 1 個字約 1～2 個 token。計費和長度上限都用 token 算。</p></div>
+    <div class="pt"><h3>無狀態</h3><p>每次呼叫 API 都是全新的一次。「記得前面說過什麼」是聊天程式把歷史一起送過去。</p></div>
+    <div class="pt"><h3>問題來了</h3><p>模型只會產生「看起來合理」的文字。它沒讀過的資料（你的課程大綱、新聞），它也會照樣編出來 → 這就是<b>幻覺</b>。</p></div>
+  </div>
+</section>
+
+<!-- ======================================================
+     第 2 章：幻覺與 RAG
+     ====================================================== -->
+<section class="chap" id="c2" data-title="幻覺與 RAG" hidden>
+  <div class="kicker">第 2 章・讓它查資料再回答</div>
+  <h1>為了減少幻覺：RAG 檢索增強生成</h1>
+  <p class="lead"><b>幻覺（Hallucination）</b>是模型講得很有自信、內容卻是錯的。原因是模型沒有「查證」的動作，只是在接字。<b>RAG（Retrieval-Augmented Generation）</b>的做法很直接：回答前，先從你的資料庫找出相關段落，貼進提示詞裡，要求模型「根據這些資料回答」。模型本身沒有改變，改變的是你給它看的內容。</p>
+
+  <div class="card fig">
+    <svg viewBox="0 0 780 300" role="img" aria-label="RAG 流程圖">
+      <defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--accent-primary)"/></marker></defs>
+      <text x="16" y="26" font-size="13" font-weight="700" fill="var(--accent-secondary)">① 事前準備（建索引，做一次）</text>
+      <g font-size="14" text-anchor="middle">
+        <rect x="16" y="40" width="120" height="54" rx="12" fill="var(--bg-subtle)" stroke="var(--border-color)" stroke-width="2"/><text x="76" y="64" fill="var(--text-main)" font-weight="700">文件</text><text x="76" y="83" fill="var(--text-muted)" font-size="12">PDF、講義、FAQ</text>
+        <rect x="186" y="40" width="120" height="54" rx="12" fill="var(--bg-subtle)" stroke="var(--border-color)" stroke-width="2"/><text x="246" y="64" fill="var(--text-main)" font-weight="700">切塊 Chunk</text><text x="246" y="83" fill="var(--text-muted)" font-size="12">每段幾百字</text>
+        <rect x="356" y="40" width="130" height="54" rx="12" fill="var(--bg-subtle)" stroke="var(--border-color)" stroke-width="2"/><text x="421" y="64" fill="var(--text-main)" font-weight="700">Embedding</text><text x="421" y="83" fill="var(--text-muted)" font-size="12">文字 → 向量</text>
+        <rect x="536" y="40" width="150" height="54" rx="12" fill="var(--bg-card)" stroke="var(--accent-primary)" stroke-width="3"/><text x="611" y="64" fill="var(--accent-primary)" font-weight="900">向量資料庫</text><text x="611" y="83" fill="var(--text-muted)" font-size="12">Chroma、FAISS…</text>
+      </g>
+      <g stroke="var(--accent-primary)" stroke-width="2.5" fill="none">
+        <path d="M138 67H182" class="flow" marker-end="url(#ar2)"/><path d="M308 67H352" class="flow" marker-end="url(#ar2)"/><path d="M488 67H532" class="flow" marker-end="url(#ar2)"/>
+      </g>
+      <text x="16" y="148" font-size="13" font-weight="700" fill="var(--accent-secondary)">② 每次提問</text>
+      <g font-size="14" text-anchor="middle">
+        <rect x="16" y="162" width="120" height="54" rx="12" fill="var(--bg-subtle)" stroke="var(--border-color)" stroke-width="2"/><text x="76" y="186" fill="var(--text-main)" font-weight="700">使用者問題</text><text x="76" y="205" fill="var(--text-muted)" font-size="12">期末考何時？</text>
+        <rect x="186" y="162" width="120" height="54" rx="12" fill="var(--bg-subtle)" stroke="var(--border-color)" stroke-width="2"/><text x="246" y="186" fill="var(--text-main)" font-weight="700">問題向量</text><text x="246" y="205" fill="var(--text-muted)" font-size="12">同一個 Embedding</text>
+        <rect x="356" y="162" width="130" height="54" rx="12" fill="var(--bg-subtle)" stroke="var(--accent-warn)" stroke-width="2"/><text x="421" y="186" fill="var(--text-main)" font-weight="700">相似度搜尋</text><text x="421" y="205" fill="var(--text-muted)" font-size="12">取 Top-K 段落</text>
+        <rect x="536" y="162" width="150" height="54" rx="12" fill="var(--bg-subtle)" stroke="var(--border-color)" stroke-width="2"/><text x="611" y="186" fill="var(--text-main)" font-weight="700">組合提示詞</text><text x="611" y="205" fill="var(--text-muted)" font-size="12">資料＋問題＋規則</text>
+        <rect x="560" y="244" width="102" height="44" rx="12" fill="var(--accent-primary)" class="breathe"/><text x="611" y="272" fill="#fff" font-weight="900">LLM 回答</text>
+      </g>
+      <g stroke="var(--accent-primary)" stroke-width="2.5" fill="none">
+        <path d="M138 189H182" class="flow" marker-end="url(#ar2)"/><path d="M308 189H352" class="flow" marker-end="url(#ar2)"/><path d="M488 189H532" class="flow" marker-end="url(#ar2)"/><path d="M611 218V240" class="flow" marker-end="url(#ar2)"/>
+        <path d="M611 96 C611 130, 421 128, 421 158" stroke="var(--accent-warn)" class="flow-slow" marker-end="url(#ar2)"/>
+      </g>
+      <circle cx="421" cy="189" r="30" fill="none" stroke="var(--accent-warn)" stroke-width="2" class="pulse"/>
+    </svg>
+  </div>
+
+  <div class="card">
+    <div class="sim-head"><span class="badge"><span class="dot blink"></span>互動模擬器</span><h2>開關 RAG，比較有沒有查資料的差別</h2></div>
+    <div class="ctrl">
+      <label>問題<select id="ragQ"></select></label>
+      <label>Top-K：<b id="kVal" class="mono">2</b><input type="range" id="ragK" min="1" max="3" value="2" style="width:120px"></label>
+      <label class="switch"><input type="checkbox" id="ragOn" checked>啟用 RAG</label>
+    </div>
+    <div class="grid2">
+      <div>
+        <svg id="ragPlot" viewBox="0 0 420 300" role="img" aria-label="向量空間示意"></svg>
+        <p class="note">向量空間簡化成 2D。點越近 = 意思越像。資料為示範用的「AI 導論」課程大綱。</p>
+      </div>
+      <div>
+        <h3>送進模型的參考資料</h3>
+        <div id="ragCtx" class="out" style="font-size:14px"></div>
+        <h3 style="margin-top:14px">模型回答</h3>
+        <div id="ragAns" class="out"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid3">
+    <div class="pt"><h3>RAG 能做的</h3><p>回答私有、最新、模型沒讀過的資料，還能附上來源讓人查證。</p></div>
+    <div class="pt"><h3>RAG 做不到的</h3><p>找錯段落時照樣答錯；它也不會讓模型學會新技能或新的做事方法。</p></div>
+    <div class="pt"><h3>下一步</h3><p>資料有了，但「做事的方法」呢？例如出考卷的步驟、評分的規則 → 這就是 <b>Skill</b>。</p></div>
+  </div>
+</section>
+
+<!-- ======================================================
+     第 3 章：Skill 方法論
+     ====================================================== -->
+<section class="chap" id="c3" data-title="Skill 方法論" hidden>
+  <div class="kicker">第 3 章・把 SOP 寫成檔案</div>
+  <h1>Skill：把「做事方法」打包給 AI</h1>
+  <p class="lead">RAG 給的是<b>知識</b>（事實），Skill 給的是<b>方法論</b>（步驟、規範、檢查清單、範本、腳本）。一個 Skill 通常就是一個資料夾，裡面有一份 <code>SKILL.md</code> 說明什麼時候用、怎麼做，必要時再附上參考檔與程式。重點是<b>漸進式揭露</b>：平常只讓模型看到每個 Skill 的名稱與一句描述，真的用到時才載入全文，所以裝很多個 Skill 也不會塞爆上下文。</p>
+
+  <div class="card fig">
+    <svg viewBox="0 0 760 230" role="img" aria-label="Skill 三層漸進式揭露">
+      <g font-size="14">
+        <rect x="20" y="20" width="230" height="190" rx="16" fill="var(--bg-subtle)" stroke="var(--accent-primary)" stroke-width="3"/>
+        <text x="135" y="48" text-anchor="middle" font-weight="900" fill="var(--accent-primary)">第 1 層：名稱＋描述</text>
+        <text x="135" y="72" text-anchor="middle" fill="var(--text-muted)" font-size="12">每個約 100 tokens，一直都在</text>
+        <g fill="var(--text-main)" font-size="13"><text x="40" y="104">• exam-maker：出考卷</text><text x="40" y="128">• thesis-style：論文改寫</text><text x="40" y="152">• svg-web：互動教學頁</text><text x="40" y="176">• …（可以裝很多個）</text></g>
+        <rect x="270" y="20" width="230" height="190" rx="16" fill="var(--bg-card)" stroke="var(--accent-secondary)" stroke-width="3"/>
+        <rect x="270" y="20" width="230" height="190" rx="16" fill="none" stroke="var(--accent-secondary)" stroke-width="3" class="breathe" opacity=".5"/>
+        <text x="385" y="48" text-anchor="middle" font-weight="900" fill="var(--accent-secondary)">第 2 層：SKILL.md 全文</text>
+        <text x="385" y="72" text-anchor="middle" fill="var(--text-muted)" font-size="12">判斷相關才讀進來</text>
+        <g fill="var(--text-main)" font-size="13"><text x="290" y="104">步驟 1：確認範圍與題數</text><text x="290" y="128">步驟 2：依布魯姆層次出題</text><text x="290" y="152">步驟 3：附解答與配分</text><text x="290" y="176">檢查：避免題意模糊</text></g>
+        <rect x="520" y="20" width="220" height="190" rx="16" fill="var(--bg-subtle)" stroke="var(--border-color)" stroke-width="2" stroke-dasharray="6 5"/>
+        <text x="630" y="48" text-anchor="middle" font-weight="900" fill="var(--text-main)">第 3 層：附屬檔案</text>
+        <text x="630" y="72" text-anchor="middle" fill="var(--text-muted)" font-size="12">需要時才開</text>
+        <g fill="var(--text-main)" font-size="13"><text x="540" y="104">📄 templates/考卷.docx</text><text x="540" y="128">📄 reference/題型.md</text><text x="540" y="152">🐍 scripts/排版.py</text></g>
+      </g>
+      <path d="M252 115H266" stroke="var(--accent-primary)" stroke-width="3" class="flow"/>
+      <path d="M502 115H516" stroke="var(--accent-primary)" stroke-width="3" class="flow"/>
+    </svg>
+  </div>
+
+  <div class="card">
+    <div class="sim-head"><span class="badge"><span class="dot blink"></span>互動模擬器</span><h2>送出一個請求，看哪個 Skill 被叫醒</h2></div>
+    <div class="ctrl">
+      <label>使用者說<select id="skReq"></select></label>
+      <label class="switch"><input type="checkbox" id="skProg" checked>漸進式揭露</label>
+    </div>
+    <div class="grid2">
+      <div id="skList"></div>
+      <div>
+        <h3>上下文用量（示意，上限 20,000 tokens）</h3>
+        <div class="bar" style="height:28px"><i id="skBar"></i></div>
+        <p class="mono" id="skNum" style="font-size:14px"></p>
+        <div class="out" id="skOut"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="code">
+    <span class="cap">SKILL.md 範例</span>
+    <button class="copy" data-copy="skillCode">複製</button>
+<pre id="skillCode">---
+name: exam-maker
+description: 為大一課程出期中／期末考卷。當使用者要求出題、出考卷、做測驗時使用。
+---
+
+# 出考卷 SOP
+
+## 步驟
+1. 先確認：科目、章節範圍、題型比例、總分、考試時間。
+2. 依布魯姆認知層次分配：記憶 30%、理解 30%、應用 30%、分析 10%。
+3. 每題附：正確答案、配分、對應章節。
+4. 選擇題的誘答選項要合理，避免「以上皆是」。
+
+## 輸出
+- 考卷本體（學生版）＋ 解答本（教師版）兩份。
+- 需要 Word 檔時，用 templates/考卷.docx 版型。
+
+## 檢查清單
+- [ ] 沒有超出範圍的題目
+- [ ] 題目敘述沒有歧義
+- [ ] 總分正確</pre>
+  </div>
+
+  <div class="grid3">
+    <div class="pt"><h3>Skill ≠ 微調</h3><p>Skill 不改模型參數，只是讀一份說明書。改內容、換版本，存檔就生效。</p></div>
+    <div class="pt"><h3>Skill ≠ RAG</h3><p>RAG 用相似度找「事實」；Skill 由模型讀描述後自己決定要不要載入「方法」。</p></div>
+    <div class="pt"><h3>誰在載入 Skill？</h3><p>不是模型本身，是包在模型外面的那層程式（Harness）負責掃描、載入、執行腳本 → 下一章。</p></div>
+  </div>
+</section>
+
+<!-- ======================================================
+     第 4 章：Harness
+     ====================================================== -->
+<section class="chap" id="c4" data-title="Harness" hidden>
+  <div class="kicker">第 4 章・模型外面那一層</div>
+  <h1>Harness：讓模型的能力派得上用場的「馬具」</h1>
+  <p class="lead">Harness 原意是馬具。模型像一匹很有力氣的馬，但光有馬拉不了車，要有韁繩、車架、方向盤。<b>Harness 就是包在 LLM 外面的整套程式</b>：系統提示詞、工具的定義和實際執行、代理迴圈、上下文管理、記憶、權限與沙箱、檢查結果的機制。Claude Code、Cursor、Codex CLI 都是 Harness。同一個模型放在不同 Harness 裡，表現可以差很多。</p>
+  <p class="note">另一個常見用法：評測時的 <b>evaluation harness</b>，指跑基準測試的框架。本頁說的是「代理 Harness」。</p>
+
+  <!-- 生活化例子：餐廳廚房 -->
+  <style>
+  .kit-item{cursor:pointer}
+  .kit-item rect{transition:.2s}
+  .kit-item.sel rect{stroke-width:4}
+  .story{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:15px}
+  .story .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--grid);color:var(--text-muted)}
+  .story .n.on{background:var(--accent-secondary);color:#fff}
+  .story .t{padding-top:2px;opacity:.4}
+  .story .t.on{opacity:1}
+  </style>
+  <div class="card">
+    <div class="sim-head"><span class="badge"><span class="dot blink"></span>生活化例子</span><h2>Harness 就像一間餐廳的「廚房」</h2></div>
+    <p>想像有一位天才主廚（<b>LLM</b>），什麼菜都會做。但如果把他丟到一塊空地上，沒有爐子、沒有冰箱、沒有出餐流程，他再厲害也只能<b>用嘴巴告訴你</b>這道菜怎麼做。<br>
+    <b>Harness 就是這間廚房</b>：店規、廚具、出餐流程、備料台、熟客筆記本、安全規定、試吃品管。主廚負責「判斷和手藝」，廚房負責讓手藝真的變成一碗端得上桌的麵。</p>
+    <div class="grid2" style="align-items:start">
+      <div class="fig"><svg id="kitSvg" viewBox="0 0 440 420" role="img" aria-label="廚房比喻圖"></svg>
+        <p class="note">點圖上任一個廚房設備，右邊會說明它對應 AI 的哪個部分。</p></div>
+      <div>
+        <div class="out" id="kitOut" style="min-height:150px"></div>
+        <div class="ctrl" style="margin-top:14px">
+          <button class="btn" id="ordNext">播放一張訂單 ▶</button>
+          <button class="btn ghost" id="ordReset">重來</button>
+        </div>
+        <p class="muted" style="margin:4px 0 8px">訂單：「熟客王先生點一碗牛肉麵，少辣、不要香菜。」</p>
+        <div class="story" id="ordList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sim-head"><span class="badge"><span class="dot blink"></span>互動模擬器</span><h2>拆掉零件，看任務還做不做得完</h2></div>
+    <p class="muted">任務：「專案的單元測試有 3 個失敗，請幫我修好。」點圖上的零件或下方開關，可以拆裝 Harness 元件。</p>
+    <div class="grid2">
+      <div class="fig"><svg id="hnSvg" viewBox="0 0 440 400" role="img" aria-label="Harness 結構圖"></svg></div>
+      <div>
+        <div id="hnSwitches"></div>
+        <h3 style="margin-top:10px">任務完成度</h3>
+        <div class="bar" style="height:28px"><i id="hnBar"></i></div>
+        <div class="out" id="hnOut" style="margin-top:10px"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card scroll">
+    <h2>七個零件，一個一個拆開看</h2>
+    <table>
+      <thead><tr><th>零件</th><th>廚房裡</th><th>AI 裡實際在做什麼</th><th>Claude Code 的例子</th></tr></thead>
+      <tbody>
+        <tr><td><b>系統提示詞</b></td><td>店規、招牌食譜卡</td><td>每次呼叫都先放進去的角色、規則、輸出格式</td><td>內建的系統指示＋專案裡的 CLAUDE.md</td></tr>
+        <tr><td><b>工具與執行</b></td><td>爐子、刀、二廚</td><td>定義工具給模型挑，模型開單後由程式真的去做</td><td>讀檔、改檔、執行終端機指令、搜尋網路</td></tr>
+        <tr><td><b>代理迴圈</b></td><td>做 → 嘗 → 調整 → 再做</td><td>把工具結果送回模型，讓它決定下一步，直到完成或達上限</td><td>改完程式碼自己跑測試，失敗就再修</td></tr>
+        <tr><td><b>上下文管理</b></td><td>備料台只有那麼大</td><td>只放需要的資訊；太長就摘要（壓縮）、截斷大檔案</td><td>對話太長時自動壓縮前面的內容</td></tr>
+        <tr><td><b>記憶</b></td><td>熟客筆記本</td><td>跨對話保存的偏好、專案知識，需要時再讀進來</td><td>CLAUDE.md、記憶檔</td></tr>
+        <tr><td><b>權限與沙箱</b></td><td>店長管瓦斯、進貨要簽核</td><td>危險動作先問人；限制能碰的資料夾和網路</td><td>改檔或執行指令前跳出「允許嗎？」</td></tr>
+        <tr><td><b>驗證回饋</b></td><td>出餐前試吃、品管</td><td>用測試、檢查程式、截圖確認結果，而不是只相信模型說「好了」</td><td>跑單元測試、型別檢查、看錯誤訊息</td></tr>
+      </tbody>
+    </table>
+    <p class="note">除了這七個，進階的 Harness 還會有：Skill 載入（第 3 章）、子代理分工（主廚派二廚各做一道菜）、紀錄與成本控管。</p>
+  </div>
+
+  <div class="card scroll">
+    <h2>同一位主廚，換一間廚房，結果差很多</h2>
+    <table>
+      <thead><tr><th></th><th>網頁聊天</th><th>自己寫的小迴圈（第 7 章）</th><th>Claude Code、Cursor</th></tr></thead>
+      <tbody>
+        <tr><td><b>像什麼</b></td><td>只能口述食譜的電視節目</td><td>路邊攤：一個爐子、兩把刀</td><td>設備齊全的餐廳廚房</td></tr>
+        <tr><td><b>有工具嗎</b></td><td>很少或沒有</td><td>2～3 個自己寫的函式</td><td>檔案、終端機、搜尋、MCP 擴充</td></tr>
+        <tr><td><b>會自己繼續嗎</b></td><td>不會，你問一句答一句</td><td>會，跑 for 迴圈</td><td>會，還會看測試結果自己修</td></tr>
+        <tr><td><b>安全把關</b></td><td>不需要</td><td>通常沒有（要自己加）</td><td>權限詢問、沙箱、可回復</td></tr>
+        <tr><td><b>適合</b></td><td>問問題、寫文字</td><td>教學、理解原理</td><td>真的改專案、做長任務</td></tr>
+      </tbody>
+    </table>
+    <p class="note">所以比較 AI 工具時，不能只看「用哪個模型」，也要看它的 Harness 做得好不好。</p>
+  </div>
+
+  <div class="code">
+    <span class="cap">Harness 骨架（Python 虛擬碼）：七個零件各在哪一行</span>
+    <button class="copy" data-copy="hnCode">複製</button>
+<pre id="hnCode">def run_harness(task):
+    system = load("系統提示詞.md") + load("CLAUDE.md")      # ① 系統提示詞
+    memory = load_memory(user)                               # ⑤ 記憶
+    messages = [system, memory, {"role": "user", "content": task}]
+
+    for step in range(30):                                   # ③ 代理迴圈（設上限）
+        messages = compact_if_too_long(messages)             # ④ 上下文管理
+        reply = llm.chat(messages, tools=TOOLS)              # 主廚思考
+
+        if not reply.tool_calls:                             # 沒有要用工具 → 準備出餐
+            if passes_checks(reply):                         # ⑦ 驗證回饋（試吃）
+                return reply.content
+            messages.append("檢查沒過：" + check_errors())   # 沒過就退回重做
+            continue
+
+        for call in reply.tool_calls:
+            if is_dangerous(call) and not ask_user(call):    # ⑥ 權限與沙箱
+                result = "使用者拒絕了這個動作"
+            else:
+                result = run_tool(call)                      # ② 工具與執行
+            messages.append(tool_result(call, result))
+
+    return "超過步數上限，先停下來回報進度"</pre>
+  </div>
+
+  <div class="grid3">
+    <div class="pt"><h3>模型負責</h3><p>理解、推理、決定下一步要做什麼、寫出要呼叫哪個工具。</p></div>
+    <div class="pt"><h3>Harness 負責</h3><p>真的去執行（讀檔、跑指令）、把結果送回、管上下文長度、詢問使用者權限。</p></div>
+    <div class="pt"><h3>如果想改模型本身？</h3><p>前面幾招都沒動到模型的參數。要讓模型本身變得不一樣，就要<b>微調</b>。</p></div>
+  </div>
+</section>
+
+<!-- ======================================================
+     第 5 章：微調
+     ====================================================== -->
+<section class="chap" id="c5" data-title="LLM 微調" hidden>
+  <div class="kicker">第 5 章・直接改大腦</div>
+  <h1>微調（Fine-tuning）：用你的資料再訓練模型</h1>
+  <p class="lead">一個聊天模型通常經過三個階段：<b>預訓練</b>（讀海量文字，學會接字）→ <b>指令微調 SFT</b>（看「問題—好答案」範例，學會當助理）→ <b>偏好對齊 RLHF／DPO</b>（人類比較兩個答案哪個好，讓它更有用、更安全）。我們自己說的「微調」，通常是拿現成模型，用幾百到幾萬筆自己的範例再訓練，讓它學會特定的<b>格式、語氣、領域用語或判斷方式</b>。</p>
+
+  <div class="card fig">
+    <svg viewBox="0 0 760 170" role="img" aria-label="模型訓練階段">
+      <defs><marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--accent-primary)"/></marker></defs>
+      <g font-size="14" text-anchor="middle">
+        <rect x="10" y="30" width="160" height="90" rx="14" fill="var(--bg-subtle)" stroke="var(--border-color)" stroke-width="2"/><text x="90" y="62" font-weight="900" fill="var(--text-main)">預訓練</text><text x="90" y="86" fill="var(--text-muted)" font-size="12">兆級 token 文字</text><text x="90" y="104" fill="var(--text-muted)" font-size="12">學會「接字」</text>
+        <rect x="200" y="30" width="160" height="90" rx="14" fill="var(--bg-subtle)" stroke="var(--border-color)" stroke-width="2"/><text x="280" y="62" font-weight="900" fill="var(--text-main)">指令微調 SFT</text><text x="280" y="86" fill="var(--text-muted)" font-size="12">問答範例</text><text x="280" y="104" fill="var(--text-muted)" font-size="12">學會當助理</text>
+        <rect x="390" y="30" width="160" height="90" rx="14" fill="var(--bg-subtle)" stroke="var(--border-color)" stroke-width="2"/><text x="470" y="62" font-weight="900" fill="var(--text-main)">RLHF／DPO</text><text x="470" y="86" fill="var(--text-muted)" font-size="12">人類偏好</text><text x="470" y="104" fill="var(--text-muted)" font-size="12">更有用、更安全</text>
+        <rect x="580" y="30" width="170" height="90" rx="14" fill="var(--bg-card)" stroke="var(--accent-secondary)" stroke-width="3"/>
+        <rect x="580" y="30" width="170" height="90" rx="14" fill="none" stroke="var(--accent-secondary)" stroke-width="3" class="breathe"/>
+        <text x="665" y="62" font-weight="900" fill="var(--accent-secondary)">你的微調</text><text x="665" y="86" fill="var(--text-muted)" font-size="12">幾百～幾萬筆</text><text x="665" y="104" fill="var(--text-muted)" font-size="12">常用 LoRA</text>
+      </g>
+      <g stroke="var(--accent-primary)" stroke-width="3" fill="none"><path d="M172 75H196" class="flow" marker-end="url(#ar5)"/><path d="M362 75H386" class="flow" marker-end="url(#ar5)"/><path d="M552 75H576" class="flow" marker-end="url(#ar5)"/></g>
+      <text x="280" y="155" text-anchor="middle" font-size="12" fill="var(--text-muted)">← 模型公司做的（非常昂貴）</text>
+      <text x="665" y="155" text-anchor="middle" font-size="12" fill="var(--accent-secondary)">← 一般團隊可以做</text>
+    </svg>
+  </div>
+
+  <div class="card">
+    <div class="sim-head"><span class="badge"><span class="dot blink"></span>互動模擬器</span><h2>訓練幾輪才剛好？Loss 曲線與過擬合</h2></div>
+    <div class="ctrl">
+      <label>訓練輪數 Epoch：<b id="epVal" class="mono">6</b><input type="range" id="ep" min="1" max="30" value="6"></label>
+      <label>資料量：<b id="dsVal" class="mono">2,000</b> 筆<input type="range" id="ds" min="1" max="10" value="2"></label>
+      <label>學習率<select id="lr"><option value="0.5">小</option><option value="1" selected>適中</option><option value="2.2">太大</option></select></label>
+    </div>
+    <div class="grid2">
+      <svg id="lossSvg" viewBox="0 0 460 280" role="img" aria-label="Loss 曲線"></svg>
+      <div>
+        <div class="row"><span>訓練 Loss</span><div class="bar"><i id="trBar"></i></div><span class="v mono" id="trV"></span></div>
+        <div class="row"><span>驗證 Loss</span><div class="bar"><i id="vaBar" style="background:var(--accent-secondary)"></i></div><span class="v mono" id="vaV"></span></div>
+        <div class="out" id="lossOut" style="margin-top:12px"></div>
+        <p class="note">曲線由簡化公式產生，用來說明趨勢，不是真實訓練數據。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sim-head"><span class="badge"><span class="dot blink"></span>互動模擬器</span><h2>LoRA：只訓練兩條細細的小矩陣</h2></div>
+    <p class="muted">完整微調要更新全部權重 W。LoRA 把原本的 W 凍結，旁邊加上 B（d×r）和 A（r×d）兩個小矩陣，只訓練它們。r 叫做秩（rank）。QLoRA 再把凍結的 W 壓成 4-bit，讓一張消費級顯卡就能微調。</p>
+    <div class="ctrl"><label>rank r = <b id="rVal" class="mono">8</b><input type="range" id="rk" min="0" max="6" value="3"></label></div>
+    <div class="grid2">
+      <svg id="loraSvg" viewBox="0 0 440 250" role="img" aria-label="LoRA 示意"></svg>
+      <div>
+        <div class="row"><span>完整微調</span><div class="bar"><i style="width:100%;background:var(--bad)"></i></div><span class="v mono">16.8M</span></div>
+        <div class="row"><span>LoRA</span><div class="bar"><i id="loBar" style="background:var(--good)"></i></div><span class="v mono" id="loV"></span></div>
+        <div class="out" id="loOut" style="margin-top:12px"></div>
+        <p class="note">以單一 4096×4096 權重矩陣計算。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card scroll">
+    <h2>該用哪一招？</h2>
+    <table>
+      <thead><tr><th>方法</th><th>改了什麼</th><th>成本</th><th>適合</th></tr></thead>
+      <tbody>
+        <tr><td><b>提示詞</b></td><td>這一次的輸入</td><td>幾乎免費</td><td>先試這個，多數需求就夠了</td></tr>
+        <tr><td><b>RAG</b></td><td>給模型看的參考資料</td><td>要建資料庫</td><td>私有、常更新的知識，需要附來源</td></tr>
+        <tr><td><b>Skill</b></td><td>給模型看的做事方法</td><td>寫一份 Markdown</td><td>固定流程、格式、檢查清單</td></tr>
+        <tr><td><b>微調</b></td><td>模型的參數</td><td>要資料、GPU、評估</td><td>固定的風格／格式、小模型做專門任務、降低延遲與成本</td></tr>
+      </tbody>
+    </table>
+    <p class="note">新知識通常用 RAG 比微調可靠；微調比較擅長教「怎麼回答」，不擅長記住大量事實。</p>
+  </div>
+</section>
+
+<!-- ======================================================
+     第 6 章：AI Agent
+     ====================================================== -->
+<section class="chap" id="c6" data-title="AI Agent" hidden>
+  <div class="kicker">第 6 章・從回答問題到完成任務</div>
+  <h1>AI Agent：會自己想下一步、動手、看結果的 LLM</h1>
+  <p class="lead">聊天機器人是「你問一句，它答一句」。<b>AI Agent</b> 是給它一個目標，它在一個<b>迴圈</b>裡自己決定：該用哪個工具 → 執行 → 看結果 → 再決定下一步，直到任務完成。可以記成一個公式：<b>Agent = LLM（大腦）＋ 工具（手腳）＋ 迴圈（自己繼續）＋ Harness（安全框架）</b>。這種「想一步、做一步」的模式也叫 ReAct（Reasoning + Acting）。</p>
+
+  <div class="card">
+    <div class="sim-head"><span class="badge"><span class="dot blink"></span>互動模擬器</span><h2>一步一步看 Agent 怎麼完成任務</h2></div>
+    <p class="muted">目標：「把下載資料夾裡的 PDF 依課程分類，並寫一份清單。」示範流程。</p>
+    <div class="ctrl">
+      <button class="btn" id="agNext">下一步 ▶</button>
+      <button class="btn ghost" id="agAuto">自動播放</button>
+      <button class="btn ghost" id="agReset">重來</button>
+      <span class="mono note" id="agCount"></span>
+    </div>
+    <div class="grid2">
+      <div class="fig"><svg id="agSvg" viewBox="0 0 420 360" role="img" aria-label="Agent 迴圈"></svg></div>
+      <div>
+        <div id="agLog" class="mono" style="background:var(--code-bg);color:var(--code-ink);border-radius:14px;padding:14px;font-size:13px;height:330px;overflow:auto"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card scroll">
+    <h2>聊天機器人、工作流程、Agent 差在哪？</h2>
+    <table>
+      <thead><tr><th></th><th>聊天機器人</th><th>固定工作流程</th><th>AI Agent</th></tr></thead>
+      <tbody>
+        <tr><td><b>誰決定下一步</b></td><td>使用者</td><td>工程師事先寫死</td><td>模型自己決定</td></tr>
+        <tr><td><b>能動手嗎</b></td><td>不能，只產生文字</td><td>能，照固定順序</td><td>能，依情況選工具</td></tr>
+        <tr><td><b>遇到錯誤</b></td><td>不知道</td><td>流程中斷</td><td>看到錯誤訊息後換方法</td></tr>
+        <tr><td><b>風險</b></td><td>低</td><td>可預測</td><td>較高，需要權限控管</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card qa">
+    <h2>那 Agent 怎麼「碰到」電腦裡的檔案？</h2>
+    <p>上面流程的 <code>list_dir</code>、<code>move_file</code> 是工具。<b>模型自己不能開檔案</b>，它只能輸出一段「我想呼叫 list_dir，參數是 ~/Downloads」的結構化文字。真正去讀硬碟的是 Harness 裡的程式。這個「模型提出要求、程式代為執行」的機制就是 <b>Function Calling</b>，下一章拆給你看。</p>
+  </div>
+</section>
+
+<!-- ======================================================
+     第 7 章：Function Calling
+     ====================================================== -->
+<section class="chap" id="c7" data-title="Function Calling" hidden>
+  <div class="kicker">第 7 章・模型怎麼「叫」工具</div>
+  <h1>Function Calling：模型只負責「開單」，程式負責「執行」</h1>
+  <p class="lead">你先告訴模型有哪些工具可用（名稱、用途、參數格式，用 JSON Schema 描述）。模型判斷需要時，不會直接回答，而是回傳一段 JSON：<code>{"name":"read_file","arguments":{"path":"notes/todo.txt"}}</code>。你的程式看到這張「單子」，才真的去執行函式，再把結果送回給模型。整個過程模型從頭到尾都碰不到你的硬碟。</p>
+
+  <div class="card">
+    <div class="sim-head"><span class="badge"><span class="dot blink"></span>互動模擬器</span><h2>逐步播放一次工具呼叫</h2></div>
+    <div class="ctrl">
+      <button class="btn" id="fcNext">下一步 ▶</button>
+      <button class="btn ghost" id="fcReset">重來</button>
+      <span class="mono note" id="fcCount"></span>
+    </div>
+    <div class="fig"><svg id="fcSvg" viewBox="0 0 760 420" role="img" aria-label="Function Calling 時序圖"></svg></div>
+    <div class="code" style="margin-top:6px"><span class="cap" id="fcCap">這一步傳送的內容</span><pre id="fcPayload" style="min-height:120px"></pre></div>
+  </div>
+
+  <!-- 工具定義：標準 JSON Schema 接口 -->
+  <style>
+  .legend{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+  .legend button{border:2px solid var(--c);background:var(--bg-card);color:var(--text-main);border-radius:999px;padding:6px 14px;min-height:40px;font-size:14px}
+  .legend button.on{background:var(--c);color:#fff}
+  .schema{background:var(--code-bg);color:var(--code-ink);border-radius:14px;padding:14px 0;font:13px/1.75 "JetBrains Mono",monospace;overflow-x:auto}
+  .schema .ln{display:flex;gap:14px;padding:1px 16px;cursor:pointer;border-inline-start:4px solid transparent;white-space:pre;transition:.15s}
+  .schema .ln:hover{background:rgba(255,255,255,.06)}
+  .schema .ln .cm{color:var(--c);opacity:.95}
+  .schema .ln.sel{background:rgba(255,255,255,.12);border-inline-start-color:var(--c)}
+  .schema.filter .ln{opacity:.3}
+  .schema.filter .ln.hit{opacity:1;border-inline-start-color:var(--c)}
+  .tb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;align-content:start}
+  #tbOut{white-space:pre-wrap;overflow-wrap:anywhere}
+  @media(max-width:600px){.tb-grid{grid-template-columns:minmax(0,1fr)}}
+  .tb-grid label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500}
+  .tb-grid input[type=text]{font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:var(--card-border-width) solid var(--border-color);background:var(--bg-card);color:var(--text-main);min-height:44px}
+  .tb-grid input.err{border-color:var(--bad);outline:2px solid var(--bad)}
+  </style>
+  <div class="card">
+    <div class="sim-head"><span class="badge"><span class="dot blink"></span>互動解析</span><h2>工具定義怎麼寫？標準 JSON Schema 接口</h2></div>
+    <p>第 2 步送給模型的「工具清單」就長下面這樣。它分成兩層：外層是 API 規定的<b>包裝格式</b>（type、function、name、description），<code>parameters</code> 裡面則是標準的 <b>JSON Schema</b>，用來描述參數的形狀。點上面的分類只看那一類，點任一行看說明。</p>
+    <div class="legend" id="scLegend">
+      <button data-cat="fix" style="--c:#38BDF8">固定：照抄就好</button>
+      <button data-cat="own" style="--c:#F59E0B">自訂：你來決定</button>
+      <button data-cat="std" style="--c:#34D399">標準：JSON Schema 規則</button>
+    </div>
+    <div class="code" style="margin-top:0">
+      <span class="cap" style="z-index:1">工具定義：run_shell</span>
+      <button class="copy" data-copy="scRaw" style="z-index:1">複製</button>
+      <div class="schema" id="scView" style="padding-top:44px"></div>
+      <pre id="scRaw" hidden></pre>
+    </div>
+    <div class="out" id="scOut" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card">
+    <div class="sim-head"><span class="badge"><span class="dot blink"></span>互動模擬器</span><h2>自己做一個工具定義</h2></div>
+    <p class="muted">填入你的工具，右邊即時產生可以直接放進 <code>tools=[...]</code> 的 JSON，並檢查常見錯誤。</p>
+    <div class="grid2">
+      <div class="tb-grid">
+        <label>函式名稱 name<input type="text" id="tbName" value="get_weather"></label>
+        <label>參數名稱<input type="text" id="tbParam" value="city"></label>
+        <label style="grid-column:1/-1">工具說明 description（模型靠這句判斷何時使用）<input type="text" id="tbDesc" value="查詢指定城市目前的天氣。使用者問到天氣、氣溫、會不會下雨時使用。"></label>
+        <label>參數型別<select id="tbType"><option>string</option><option>integer</option><option>number</option><option>boolean</option><option>array</option></select></label>
+        <label>參數說明<input type="text" id="tbPDesc" value="城市名稱，例如：台北、Tokyo"></label>
+        <label class="switch" style="flex-direction:row"><input type="checkbox" id="tbReq" checked>必填（加入 required）</label>
+        <label class="switch" style="flex-direction:row"><input type="checkbox" id="tbEnum">限定選項（enum）</label>
+      </div>
+      <div>
+        <div class="code" style="margin:0"><span class="cap">產生的工具定義</span><button class="copy" data-copy="tbOut">複製</button><pre id="tbOut"></pre></div>
+        <div class="out" id="tbCheck" style="margin-top:10px"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="code">
+    <span class="cap">對應的 Python：參數名稱要和 Schema 一致</span>
+    <button class="copy" data-copy="scPy">複製</button>
+<pre id="scPy">import json, subprocess
+
+def run_shell(cmd: str) -> str:
+    # ⚠ 執行指令很危險：實務上要先問使用者，或只允許白名單指令（這就是 Harness 的權限把關）
+    if input(f"允許執行「{cmd}」嗎？(y/n) ") != "y":
+        return "使用者拒絕執行"
+    r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=30)
+    return (r.stdout + r.stderr)[:2000]
+
+# 模型回傳的 arguments 是「JSON 字串」，要先 json.loads 變成 dict
+args = json.loads(call.function.arguments)      # 例如 {"cmd": "ls -la"}
+result = run_shell(cmd=args["cmd"])             # "cmd" 必須和 properties 裡的名稱一模一樣</pre>
+  </div>
+
+  <div class="code">
+    <span class="cap">Python：用 OpenAI 相容 API 寫一個最小的工具呼叫迴圈</span>
+    <button class="copy" data-copy="fcCode">複製</button>
+<pre id="fcCode">import json, os
+from openai import OpenAI
+
+# 任何 OpenAI 相容 API 都可以（OpenAI、Gemini、Ollama…），改 base_url 與 model 即可
+client = OpenAI(api_key=os.environ["API_KEY"], base_url=os.environ.get("BASE_URL"))
+MODEL = os.environ.get("MODEL", "請填入模型名稱")
+
+# ① 真正動手的是這些 Python 函式，不是模型
+def list_dir(path: str) -> str:
+    return "\n".join(os.listdir(path))
+
+def read_file(path: str) -> str:
+    with open(path, encoding="utf-8") as f:
+        return f.read()[:2000]          # 只回傳前 2000 字，避免塞爆上下文
+
+TOOLS_IMPL = {"list_dir": list_dir, "read_file": read_file}
+
+# ② 用 JSON Schema 告訴模型「有哪些工具、參數長怎樣」
+tools = [
+    {"type": "function", "function": {
+        "name": "list_dir", "description": "列出資料夾內的檔案",
+        "parameters": {"type": "object",
+                       "properties": {"path": {"type": "string"}},
+                       "required": ["path"]}}},
+    {"type": "function", "function": {
+        "name": "read_file", "description": "讀取文字檔內容",
+        "parameters": {"type": "object",
+                       "properties": {"path": {"type": "string"}},
+                       "required": ["path"]}}},
+]
+
+messages = [{"role": "user", "content": "幫我看 ./notes 裡有什麼，並摘要 todo.txt"}]
+
+# ③ Agent 迴圈：模型開單 → 程式執行 → 結果送回 → 直到模型直接回答
+for _ in range(10):                      # 設上限，避免無窮迴圈
+    resp = client.chat.completions.create(model=MODEL, messages=messages, tools=tools)
+    msg = resp.choices[0].message
+    messages.append(msg)
+    if not msg.tool_calls:               # 沒有要叫工具 = 最終答案
+        print(msg.content)
+        break
+    for call in msg.tool_calls:
+        args = json.loads(call.function.arguments)
+        print(f"🔧 模型要求：{call.function.name}({args})")
+        result = TOOLS_IMPL[call.function.name](**args)
+        messages.append({"role": "tool", "tool_call_id": call.id, "content": result})</pre>
+  </div>
+
+  <div class="grid3">
+    <div class="pt"><h3>重點 1</h3><p>模型輸出的只是 JSON 文字。要不要執行、怎麼執行，由你的程式決定，這也是做權限檢查的地方。</p></div>
+    <div class="pt"><h3>重點 2</h3><p>每家 API 的工具格式略有不同（OpenAI、Anthropic、Gemini），概念一樣。</p></div>
+    <div class="pt"><h3>麻煩在哪？</h3><p>每個 App 都要自己寫一次 read_file、GitHub、資料庫的串接，工具一多就很難維護 → <b>MCP</b> 統一插座。</p></div>
+  </div>
+</section>
+
+<!-- ======================================================
+     第 8 章：MCP
+     ====================================================== -->
+<section class="chap" id="c8" data-title="MCP" hidden>
+  <div class="kicker">第 8 章・AI 的 USB-C</div>
+  <h1>MCP：讓所有 AI 應用用同一種插座接工具</h1>
+  <p class="lead"><b>MCP（Model Context Protocol）</b>是 Anthropic 在 2024 年底提出的開放協定。它規定「工具提供者」和「AI 應用」之間怎麼溝通。工具做成一個 <b>MCP Server</b>（例如檔案系統、GitHub、資料庫），任何支援 MCP 的 <b>Host</b>（Claude Desktop、Claude Code、VS Code、Cursor…）都能直接接上。Server 可以提供三種東西：<b>Tools</b>（可執行的動作）、<b>Resources</b>（可讀取的資料）、<b>Prompts</b>（提示範本）。連線方式有本機的 stdio，也有遠端的 HTTP。</p>
+
+  <div class="card">
+    <div class="sim-head"><span class="badge"><span class="dot blink"></span>互動模擬器</span><h2>沒有 MCP：M × N；有 MCP：M + N</h2></div>
+    <div class="ctrl">
+      <label>AI 應用 M = <b id="mVal" class="mono">4</b><input type="range" id="mApps" min="1" max="6" value="4" style="width:140px"></label>
+      <label>工具 N = <b id="nVal" class="mono">5</b><input type="range" id="nTools" min="1" max="7" value="5" style="width:140px"></label>
+      <label class="switch"><input type="checkbox" id="mcpOn">使用 MCP</label>
+    </div>
+    <div class="grid2">
+      <svg id="mnSvg" viewBox="0 0 460 300" role="img" aria-label="整合數量比較"></svg>
+      <div class="out" id="mnOut" style="font-size:16px"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sim-head"><span class="badge"><span class="dot blink"></span>互動模擬器</span><h2>插上 MCP Server，看 Agent 能不能讀到你的檔案</h2></div>
+    <div class="ctrl" id="mcpPlugs"></div>
+    <div class="ctrl">
+      <label>請求<select id="mcpReq"></select></label>
+      <label class="switch"><input type="checkbox" id="mcpPerm">使用者核准存取 ~/課程</label>
+      <button class="btn" id="mcpRun">送出</button>
+    </div>
+    <div class="fig"><svg id="mcpSvg" viewBox="0 0 780 260" role="img" aria-label="MCP 呼叫鏈"></svg></div>
+    <div class="out" id="mcpOut"></div>
+  </div>
+
+  <div class="code">
+    <span class="cap">Claude Desktop 設定檔（claude_desktop_config.json）接上官方檔案系統 Server</span>
+    <button class="copy" data-copy="mcpCode">複製</button>
+<pre id="mcpCode">{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "/Users/你的帳號/Documents/課程"
+      ]
+    }
+  }
+}</pre>
+  </div>
+  <p class="note">最後那個路徑就是允許存取的資料夾，Server 只能碰這裡面的檔案。Windows 請改成 <code>C:\\Users\\你的帳號\\Documents\\課程</code>（JSON 裡反斜線要寫兩次）。</p>
+
+  <div class="card qa">
+    <h2>總結：AI Agent 為什麼能用你電腦的檔案？是 MCP 還是 Function Calling？</h2>
+    <p><b>兩個都是，它們在不同層。</b>Function Calling 是模型「提出要求」的能力；MCP 是「把工具接上來」的標準；真正去開檔案的，是在你電腦上執行的程式（Harness／Host 與 MCP Server），而且只能碰你授權的資料夾。</p>
+    <svg viewBox="0 0 760 300" role="img" aria-label="分層總結" style="width:100%;height:auto">
+      <g font-size="15">
+        <rect x="20" y="10" width="720" height="48" rx="12" fill="var(--bg-subtle)" stroke="var(--accent-primary)" stroke-width="2"/>
+        <text x="40" y="40" font-weight="900" fill="var(--accent-primary)">LLM</text><text x="200" y="40" fill="var(--text-main)">只會產生文字；決定「我需要讀 期末考.md」</text>
+        <rect x="20" y="66" width="720" height="48" rx="12" fill="var(--bg-subtle)" stroke="var(--accent-primary)" stroke-width="2"/>
+        <text x="40" y="96" font-weight="900" fill="var(--accent-primary)">Function Calling</text><text x="200" y="96" fill="var(--text-main)">把要求寫成 JSON：read_file(path=…)</text>
+        <rect x="20" y="122" width="720" height="48" rx="12" fill="var(--bg-subtle)" stroke="var(--accent-secondary)" stroke-width="2"/>
+        <text x="40" y="152" font-weight="900" fill="var(--accent-secondary)">Harness／Host</text><text x="200" y="152" fill="var(--text-main)">跑 Agent 迴圈、檢查權限、問你「允許嗎？」</text>
+        <rect x="20" y="178" width="720" height="48" rx="12" fill="var(--bg-subtle)" stroke="var(--accent-secondary)" stroke-width="2"/>
+        <text x="40" y="208" font-weight="900" fill="var(--accent-secondary)">MCP</text><text x="200" y="208" fill="var(--text-main)">標準插座：Client 把要求轉給對應的 MCP Server</text>
+        <rect x="20" y="234" width="720" height="48" rx="12" fill="var(--bg-card)" stroke="var(--good)" stroke-width="3"/>
+        <rect x="20" y="234" width="720" height="48" rx="12" fill="none" stroke="var(--good)" stroke-width="3" class="breathe" opacity=".6"/>
+        <text x="40" y="264" font-weight="900" fill="var(--good)">MCP Server</text><text x="200" y="264" fill="var(--text-main)">在你電腦上真正呼叫作業系統開檔，把內容一路傳回去</text>
+      </g>
+    </svg>
+    <p class="note">沒有 MCP 也能做到（像第 7 章自己寫 read_file）；MCP 的價值是工具寫一次，所有支援的 AI 應用都能用。</p>
+  </div>
+</section>
+
+<div class="nav-foot">
+  <button class="btn ghost" id="prevBtn">◀ 上一章</button>
+  <button class="btn" id="nextBtn">下一章 ▶</button>
+</div>
+</main>
+
+<script>
+{
+/* ================= 工具函式 ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NS = 'http://www.w3.org/2000/svg';
+
+/* 頂部日期版本標記（以本機日期產生） */
+const d = new Date();
+$('#stamp').textContent = `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}.A`;
+
+/* ================= 主題切換（多巴胺預設） ================= */
+const root = document.documentElement;
+const themeName = t => t === 'light' ? 'day' : t === 'dark' ? 'night' : t;
+function setTheme(t, save){
+  root.setAttribute('data-theme', t);
+  $$('[data-theme-btn]').forEach(b => b.setAttribute('aria-pressed', b.dataset.themeBtn === themeName(t)));
+  if (save) { try { localStorage.setItem('llm-agent-theme', t); } catch(e) {} }
+}
+let saved = null;
+try { saved = localStorage.getItem('llm-agent-theme'); } catch(e) {}
+setTheme(saved || 'dopamine', false);
+$$('[data-theme-btn]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.themeBtn, true)));
+/* 檢視器若自行切換 light/dark，同步按鈕狀態 */
+const themeObs = new MutationObserver(() => $$('[data-theme-btn]').forEach(b => b.setAttribute('aria-pressed', b.dataset.themeBtn === themeName(root.dataset.theme))));
+themeObs.observe(root, {attributes:true, attributeFilter:['data-theme']});
+
+/* ================= 章節切換 ================= */
+const chaps = $$('.chap');
+$('#tabs').innerHTML = chaps.map((c,i) => `<button data-i="${i}"><b>${i+1}</b>${esc(c.dataset.title)}</button>`).join('');
+let cur = 0;
+function go(i, push){
+  cur = Math.max(0, Math.min(chaps.length-1, i));
+  chaps.forEach((c,k) => c.hidden = k !== cur);
+  $$('#tabs button').forEach((b,k) => { b.classList.toggle('on', k===cur); b.setAttribute('aria-current', k===cur ? 'page' : 'false'); });
+  $('#tabs button.on').scrollIntoView({inline:'center', block:'nearest'});
+  $('#prevBtn').disabled = cur === 0;
+  $('#nextBtn').disabled = cur === chaps.length-1;
+  if (push) { history.replaceState(null, '', '#c'+(cur+1)); window.scrollTo({top:0}); }
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i, true); });
+$('#prevBtn').onclick = () => go(cur-1, true);
+$('#nextBtn').onclick = () => go(cur+1, true);
+const fromHash = () => { const m = location.hash.match(/^#c(\d)$/); go(m ? +m[1]-1 : 0, false); };
+window.addEventListener('hashchange', fromHash);
+fromHash();
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,select,textarea')) return;
+  if (e.key === 'ArrowRight') go(cur+1, true);
+  if (e.key === 'ArrowLeft') go(cur-1, true);
+});
+
+/* ================= 一鍵複製 ================= */
+$$('.copy').forEach(b => b.addEventListener('click', async () => {
+  const txt = document.getElementById(b.dataset.copy).textContent;
+  try { await navigator.clipboard.writeText(txt); }
+  catch(e) { const r = document.createRange(); r.selectNodeContents(document.getElementById(b.dataset.copy)); const s = getSelection(); s.removeAllRanges(); s.addRange(r); try{document.execCommand('copy');}catch(_){} }
+  b.textContent = '✅ 已複製！';
+  setTimeout(() => b.textContent = '複製', 1600);
+}));
+
+/* ================= 第 1 章：溫度與抽樣 ================= */
+const cands = [['好',3.2],['熱',2.6],['晴朗',1.6],['冷',2.0],['差',1.1],['香蕉',-1.2]];
+function probs(T){
+  const ex = cands.map(([,l]) => Math.exp(l/T));
+  const s = ex.reduce((a,b)=>a+b,0);
+  return ex.map(e => e/s);
+}
+function drawProb(){
+  const T = +$('#temp').value;
+  $('#tVal').textContent = T.toFixed(1);
+  const p = probs(T);
+  $('#probBars').innerHTML = cands.map(([w],i) => `<div class="row"><span>「${w}」</span><div class="bar"><i style="width:${(p[i]*100).toFixed(1)}%;${w==='香蕉'?'background:var(--bad)':''}"></i></div><span class="v mono">${(p[i]*100).toFixed(1)}%</span></div>`).join('');
+  $('#tNote').textContent = T < 0.5 ? '低溫：幾乎每次都選「好」，適合要穩定、正確的答案（例如寫程式、算數）。'
+    : T <= 1.1 ? '中溫：大多數聊天介面的設定，穩定中帶一點變化。'
+    : '高溫：連「香蕉」這種不合理的字都有機會出現，適合腦力激盪，但容易胡說。';
+}
+$('#temp').addEventListener('input', drawProb);
+$('#sampleBtn').addEventListener('click', () => {
+  const p = probs(+$('#temp').value); let r = Math.random(), i = 0;
+  while (i < p.length-1 && (r -= p[i]) > 0) i++;
+  $('#sampled').textContent = cands[i][0];
+});
+$('#sampleReset').addEventListener('click', () => $('#sampled').textContent = '');
+drawProb();
+
+/* 上下文視窗 */
+const msgs = [['系統','你是大一程式設計課的助教。',20,true],['使用者','我叫小明，我在學 Python。',30],['AI','你好小明！有什麼想問的？',25],['使用者','for 迴圈和 while 差在哪？',35],['AI','for 適合已知次數；while 適合條件成立就一直做……',90],['使用者','那可以舉個例子嗎？',25],['AI','當然，例如 for i in range(5): print(i) ……',80],['使用者','對了，我叫什麼名字？',25]];
+function drawCtx(){
+  const W = +$('#ctx').value; $('#ctxVal').textContent = W;
+  let used = msgs[0][2]; const keep = new Set([0, msgs.length-1]); used += msgs[msgs.length-1][2];
+  for (let i = msgs.length-2; i >= 1; i--) { if (used + msgs[i][2] <= W) { used += msgs[i][2]; keep.add(i); } else break; }
+  $('#ctxList').innerHTML = msgs.map((m,i) => `<div class="row" style="opacity:${keep.has(i)?1:.3}"><span><b>${m[0]}</b></span><span style="${keep.has(i)?'':'text-decoration:line-through'}">${esc(m[1])}</span><span class="v mono">${m[2]}</span></div>`).join('');
+  const remember = keep.has(1);
+  const o = $('#ctxOut');
+  o.className = 'out ' + (remember ? 'good' : 'bad');
+  o.innerHTML = `本次送出 <b class="mono">${used}</b> / ${W} tokens。` + (remember ? '最後一題 AI 答得出來：「你叫小明」。' : '介紹名字那句被擠出去了，AI 只能說「我不知道你的名字」，甚至可能亂猜一個（幻覺）。');
+}
+$('#ctx').addEventListener('input', drawCtx); drawCtx();
+
+/* ================= 第 2 章：RAG ================= */
+const chunks = [
+  {id:1, t:'期末考：第 18 週（1/12）上機考', x:320, y:70},
+  {id:2, t:'作業遲交：每天扣 10 分，最多 3 天', x:90, y:85},
+  {id:3, t:'辦公室：工學館 503，週三 14–16 時', x:120, y:235},
+  {id:4, t:'成績：作業 40%、期中 25%、期末 35%', x:250, y:165},
+  {id:5, t:'期中考：第 9 週筆試', x:360, y:150}];
+const qs = [
+  {q:'期末考是什麼時候？', x:330, y:100, bad:'期末考在第 16 週，以紙筆申論題為主。', good:'根據課程大綱，期末考在第 18 週（1/12），採上機考。〔來源 #1〕'},
+  {q:'作業遲交會扣幾分？', x:110, y:120, bad:'本課程遲交作業一律不收，以 0 分計算。', good:'遲交每天扣 10 分，最多可遲交 3 天。〔來源 #2〕'},
+  {q:'可以去哪裡找老師？', x:150, y:210, bad:'老師的辦公室在資訊館 2 樓，隨時都可以去。', good:'老師的辦公室在工學館 503，時間是週三 14–16 時。〔來源 #3〕'}];
+$('#ragQ').innerHTML = qs.map((q,i) => `<option value="${i}">${q.q}</option>`).join('');
+function drawRag(){
+  const q = qs[+$('#ragQ').value], K = +$('#ragK').value, on = $('#ragOn').checked;
+  $('#kVal').textContent = K;
+  const ranked = chunks.map(c => ({...c, dist: Math.hypot(c.x-q.x, c.y-q.y)})).sort((a,b) => a.dist-b.dist);
+  ranked.forEach(c => c.sim = Math.max(0, 1 - c.dist/300));
+  const top = on ? ranked.slice(0, K) : [];
+  let svg = `<rect x="1" y="1" width="418" height="298" rx="14" fill="var(--bg-subtle)" stroke="var(--border-color)"/>`;
+  top.forEach(c => svg += `<path d="M${q.x} ${q.y}L${c.x} ${c.y}" stroke="var(--accent-warn)" stroke-width="3" class="flow"/>`);
+  chunks.forEach(c => {
+    const hit = top.some(t => t.id === c.id);
+    const left = c.x > 260;
+    svg += `<circle cx="${c.x}" cy="${c.y}" r="${hit?11:8}" fill="${hit?'var(--accent-primary)':'var(--text-muted)'}" ${hit?'class="breathe"':''}/>
+      <text x="${c.x + (left?-14:14)}" y="${c.y+5}" font-size="13" text-anchor="${left?'end':'start'}" fill="var(--text-main)" font-weight="${hit?700:400}">#${c.id}</text>`;
+  });
+  svg += `<circle cx="${q.x}" cy="${q.y}" r="12" fill="none" stroke="var(--accent-secondary)" stroke-width="3" class="pulse"/>
+    <rect x="${q.x-9}" y="${q.y-9}" width="18" height="18" rx="4" fill="var(--accent-secondary)"/>
+    <text x="16" y="286" font-size="13" fill="var(--accent-secondary)" font-weight="700">■ 問題  ● 文件段落</text>`;
+  $('#ragPlot').innerHTML = svg;
+  $('#ragCtx').innerHTML = on ? top.map(c => `<div>#${c.id}　${esc(c.t)}　<span class="mono note">相似度 ${c.sim.toFixed(2)}</span></div>`).join('') : '<span class="note">（未啟用 RAG：模型只看到問題本身）</span>';
+  const a = $('#ragAns');
+  a.className = 'out ' + (on ? 'good' : 'bad');
+  a.innerHTML = on ? esc(q.good) + (K === 3 ? '<div class="note" style="margin-top:6px">K=3 時混入了不相關的段落，資料越雜越可能干擾答案，K 不是越大越好。</div>' : '')
+    : '⚠ ' + esc(q.bad) + '<div class="note" style="margin-top:6px">語氣很肯定，但這是模型編的。它沒看過這份課程大綱。</div>';
+}
+['#ragQ','#ragK','#ragOn'].forEach(s => $(s).addEventListener('input', drawRag)); drawRag();
+
+/* ================= 第 3 章：Skill ================= */
+const skills = [
+  {n:'exam-maker', d:'出期中／期末考卷', body:2600, k:'exam'},
+  {n:'zh-thesis-style', d:'中文論文改寫、學術化', body:3200, k:'thesis'},
+  {n:'svg-interactive-web', d:'SVG 互動教學網頁', body:2800, k:'web'},
+  {n:'xlsx', d:'Excel 試算表', body:3500, k:'xlsx'},
+  {n:'pptx', d:'PowerPoint 簡報', body:3000, k:'pptx'},
+  {n:'drawing-grader', d:'工程圖自動評分', body:2400, k:'grade'}];
+const reqs = [
+  {q:'幫我出 10 題 Python 選擇題', k:'exam'},
+  {q:'把這段改成碩士論文的語氣', k:'thesis'},
+  {q:'做一個 RAG 的互動教學網頁', k:'web'},
+  {q:'把學生成績整理成 Excel', k:'xlsx'},
+  {q:'今天晚餐吃什麼好？', k:null}];
+$('#skReq').innerHTML = reqs.map((r,i) => `<option value="${i}">${r.q}</option>`).join('');
+function drawSkill(){
+  const r = reqs[+$('#skReq').value], prog = $('#skProg').checked, base = 3000;
+  $('#skList').innerHTML = skills.map(s => {
+    const hit = s.k === r.k;
+    return `<div class="row" style="grid-template-columns:minmax(0,1fr) auto;padding:8px 10px;border-radius:10px;${hit?'background:var(--bg-subtle);outline:2px solid var(--accent-secondary)':''}"><span><b class="mono" style="font-size:13px">${s.n}</b><br><span class="note">${s.d}</span></span><span class="tag" style="${hit?'background:var(--accent-secondary);color:#fff':''}">${hit?'已載入全文':(prog?'只有描述':'全文常駐')}</span></div>`;
+  }).join('');
+  const hitS = skills.find(s => s.k === r.k);
+  const used = prog ? base + skills.length*100 + (hitS ? hitS.body : 0) : base + skills.reduce((a,s)=>a+s.body,0);
+  const pct = Math.min(100, used/20000*100);
+  const bar = $('#skBar'); bar.style.width = pct + '%'; bar.style.background = pct > 70 ? 'var(--bad)' : 'var(--accent-primary)';
+  $('#skNum').textContent = `${used.toLocaleString()} tokens（${pct.toFixed(0)}%）`;
+  const o = $('#skOut');
+  o.className = 'out ' + (hitS ? 'good' : 'warn');
+  o.innerHTML = (hitS ? `模型讀了描述，判斷「${esc(r.q)}」符合 <b>${hitS.n}</b>，請 Harness 載入它的 SKILL.md，照裡面的步驟做。` : '沒有任何 Skill 符合，模型直接用一般能力回答。')
+    + (prog ? '' : '<br><span class="note">關掉漸進式揭露：所有 Skill 全文都塞進上下文，還沒開始工作就用掉一大半空間。</span>');
+}
+['#skReq','#skProg'].forEach(s => $(s).addEventListener('input', drawSkill)); drawSkill();
+
+/* ================= 第 4 章：Harness ================= */
+const parts = [
+  {k:'sys',  n:'系統提示詞', w:10, miss:'沒有系統提示詞：模型不知道自己的角色和專案慣例，風格亂跳。'},
+  {k:'tools',n:'工具與執行', w:25, miss:'沒有工具：模型只能用說的，「建議你打開 test_x.py 第 12 行…」，自己改不了。'},
+  {k:'loop', n:'代理迴圈',   w:20, miss:'沒有迴圈：只做一步就停，跑完測試看到錯誤也不會繼續修。'},
+  {k:'ctx',  n:'上下文管理', w:15, miss:'沒有上下文管理：長任務做到一半，前面的資訊被擠掉，開始重複或忘記目標。'},
+  {k:'mem',  n:'記憶',       w:5,  miss:'沒有記憶：下次開新對話，又要重新說明專案結構。'},
+  {k:'perm', n:'權限與沙箱', w:10, miss:'沒有權限控管：模型可能執行 rm -rf 或改到不該改的檔案，風險很高。'},
+  {k:'verify',n:'驗證回饋',  w:15, miss:'沒有驗證：改完不跑測試，說「已修好」但其實沒有。'}];
+const on = Object.fromEntries(parts.map(p => [p.k, true]));
+$('#hnSwitches').innerHTML = parts.map(p => `<label class="switch" style="margin-inline-end:14px"><input type="checkbox" data-hk="${p.k}" checked>${p.n}</label>`).join('');
+function drawHarness(){
+  const cx = 220, cy = 200, R = 150;
+  let svg = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--border-color)" stroke-width="2" stroke-dasharray="6 6"/>`;
+  parts.forEach((p,i) => {
+    const a = -Math.PI/2 + i*2*Math.PI/parts.length, x = cx + R*Math.cos(a), y = cy + R*Math.sin(a);
+    svg += `<path d="M${cx} ${cy}L${x} ${y}" stroke="${on[p.k]?'var(--accent-primary)':'var(--grid)'}" stroke-width="2.5" ${on[p.k]?'class="flow"':''}/>`;
+  });
+  svg += `<circle cx="${cx}" cy="${cy}" r="56" fill="var(--accent-primary)" opacity=".25" class="breathe"/>
+    <circle cx="${cx}" cy="${cy}" r="46" fill="var(--bg-card)" stroke="var(--accent-primary)" stroke-width="3"/>
+    <text x="${cx}" y="${cy+2}" text-anchor="middle" font-size="20" font-weight="900" fill="var(--accent-primary)">LLM</text>
+    <text x="${cx}" y="${cy+22}" text-anchor="middle" font-size="11" fill="var(--text-muted)">大腦</text>`;
+  parts.forEach((p,i) => {
+    const a = -Math.PI/2 + i*2*Math.PI/parts.length, x = cx + R*Math.cos(a), y = cy + R*Math.sin(a);
+    svg += `<g data-hk="${p.k}" style="cursor:pointer" tabindex="0" role="button" aria-label="${p.n}">
+      <rect x="${x-52}" y="${y-18}" width="104" height="36" rx="18" fill="${on[p.k]?'var(--accent-primary)':'var(--bg-card)'}" stroke="${on[p.k]?'var(--accent-primary)':'var(--bad)'}" stroke-width="2" ${on[p.k]?'':'stroke-dasharray="4 4"'}/>
+      <text x="${x}" y="${y+5}" text-anchor="middle" font-size="13" font-weight="700" fill="${on[p.k]?'#fff':'var(--bad)'}">${p.n}</text></g>`;
+  });
+  $('#hnSvg').innerHTML = svg;
+  const score = parts.reduce((s,p) => s + (on[p.k] ? p.w : 0), 0);
+  const eff = on.tools ? score : Math.min(score, 15);  /* 沒工具就做不了事 */
+  const bar = $('#hnBar'); bar.style.width = eff + '%';
+  bar.style.background = eff >= 85 ? 'var(--good)' : eff >= 50 ? 'var(--accent-warn)' : 'var(--bad)';
+  const miss = parts.filter(p => !on[p.k]);
+  const o = $('#hnOut');
+  o.className = 'out ' + (miss.length ? (eff >= 50 ? 'warn' : 'bad') : 'good');
+  o.innerHTML = `<b class="mono">${eff}%</b>　` + (miss.length ? miss.map(p => esc(p.miss)).join('<br>') : '零件齊全：讀程式碼 → 改檔案 → 跑測試 → 看錯誤 → 再修，直到 3 個測試都通過，每次改檔前先問你。');
+}
+function toggleH(k){ on[k] = !on[k]; const cb = $(`#hnSwitches input[data-hk="${k}"]`); cb.checked = on[k]; drawHarness(); }
+$('#hnSwitches').addEventListener('change', e => { const k = e.target.dataset.hk; if (k) { on[k] = e.target.checked; drawHarness(); } });
+$('#hnSvg').addEventListener('click', e => { const g = e.target.closest('g[data-hk]'); if (g) toggleH(g.dataset.hk); });
+$('#hnSvg').addEventListener('keydown', e => { const g = e.target.closest('g[data-hk]'); if (g && (e.key==='Enter'||e.key===' ')) { e.preventDefault(); toggleH(g.dataset.hk); } });
+drawHarness();
+
+/* ===== 第 4 章：廚房比喻 ===== */
+const kit = {
+  sys:   {e:'📋', kn:'店規與食譜卡', ai:'系統提示詞', d:'每位廚師上工前都要看：本店湯頭怎麼熬、份量多少、幾分鐘內出餐。', x:'沒有店規：同一道菜每次味道都不一樣。'},
+  tools: {e:'🔪', kn:'廚具與二廚', ai:'工具與執行', d:'主廚說「切牛腱、下麵」，真正動刀、開火的是廚具和二廚。就像模型開單，程式去執行。', x:'沒有廚具：主廚只能口述食譜，端不出任何一碗麵。'},
+  loop:  {e:'🔁', kn:'做 → 嘗 → 調整', ai:'代理迴圈', d:'一道菜不是一次就完成，而是做一點、嘗一下、再調整，直到味道對了。', x:'沒有流程：下完麵就直接端出去，不管熟了沒。'},
+  ctx:   {e:'🧺', kn:'備料台', ai:'上下文管理', d:'備料台空間有限，只能放這道菜要用的料，上一桌的東西要收掉。', x:'不整理備料台：桌上堆滿上一桌的料，拿錯食材。'},
+  mem:   {e:'📒', kn:'熟客筆記本', ai:'記憶', d:'記下「王先生不吃香菜、對花生過敏」，下次來不用再問一次。', x:'沒有筆記本：每次都要客人重新交代，還可能忘記過敏。'},
+  perm:  {e:'🧯', kn:'店長把關', ai:'權限與沙箱', d:'開大火、用炸鍋、動用昂貴食材，要店長確認。主廚很厲害，也不能想做什麼就做什麼。', x:'沒有店長：可能燒到整間廚房，或把一個月的牛肉一次用完。'},
+  verify:{e:'👅', kn:'試吃與品管', ai:'驗證回饋', d:'出餐前一定要試吃，太鹹就退回重做，不能只聽主廚說「沒問題」。', x:'沒有試吃：太鹹的湯直接端給客人。'}};
+const kitKeys = Object.keys(kit);
+let kitSel = null;
+function drawKit(){
+  const cx = 220, cy = 210, R = 160;
+  let g = `<rect x="6" y="6" width="428" height="408" rx="22" fill="var(--bg-subtle)" stroke="var(--border-color)" stroke-width="2"/>
+    <text x="220" y="402" text-anchor="middle" font-size="13" fill="var(--text-muted)">整間廚房＝Harness</text>`;
+  kitKeys.forEach((k,i) => {
+    const a = -Math.PI/2 + i*2*Math.PI/kitKeys.length, x = cx + R*Math.cos(a), y = cy + R*Math.sin(a)*0.98;
+    g += `<path d="M${cx} ${cy}L${x} ${y}" stroke="${kitSel===k?'var(--accent-secondary)':'var(--grid)'}" stroke-width="${kitSel===k?3:2}" ${kitSel===k?'class="flow"':''}/>`;
+  });
+  g += `<circle cx="${cx}" cy="${cy}" r="58" fill="var(--accent-primary)" opacity=".2" class="breathe"/>
+    <circle cx="${cx}" cy="${cy}" r="48" fill="var(--bg-card)" stroke="var(--accent-primary)" stroke-width="3"/>
+    <text x="${cx}" y="${cy-4}" text-anchor="middle" font-size="28">👨‍🍳</text>
+    <text x="${cx}" y="${cy+22}" text-anchor="middle" font-size="13" font-weight="900" fill="var(--accent-primary)">主廚＝LLM</text>`;
+  kitKeys.forEach((k,i) => {
+    const a = -Math.PI/2 + i*2*Math.PI/kitKeys.length, x = cx + R*Math.cos(a), y = cy + R*Math.sin(a)*0.98, s = kitSel === k;
+    g += `<g class="kit-item${s?' sel':''}" data-kk="${k}" tabindex="0" role="button" aria-label="${kit[k].kn}">
+      ${s?`<rect x="${x-60}" y="${y-25}" width="120" height="50" rx="14" fill="none" stroke="var(--accent-secondary)" stroke-width="3" class="pulse"/>`:''}
+      <rect x="${x-60}" y="${y-25}" width="120" height="50" rx="14" fill="${s?'var(--accent-secondary)':'var(--bg-card)'}" stroke="${s?'var(--accent-secondary)':'var(--border-color)'}" stroke-width="2"/>
+      <text x="${x}" y="${y-4}" text-anchor="middle" font-size="13" font-weight="700" fill="${s?'#fff':'var(--text-main)'}">${kit[k].e} ${kit[k].kn}</text>
+      <text x="${x}" y="${y+14}" text-anchor="middle" font-size="11" fill="${s?'#fff':'var(--text-muted)'}">${kit[k].ai}</text></g>`;
+  });
+  $('#kitSvg').innerHTML = g;
+  const o = $('#kitOut');
+  if (!kitSel) { o.className = 'out'; o.innerHTML = '主廚（LLM）負責判斷和手藝；周圍這一圈，就是讓手藝能變成一碗麵的廚房（Harness）。<br><span class="note">點任一個設備看看。</span>'; return; }
+  const it = kit[kitSel];
+  o.className = 'out good';
+  o.innerHTML = `<h3 style="margin:0 0 6px">${it.e} ${it.kn} ＝ <span style="color:var(--accent-secondary)">${it.ai}</span></h3><p style="margin:0 0 8px">${it.d}</p><p class="note" style="margin:0">⚠ ${it.x}</p>`;
+}
+$('#kitSvg').addEventListener('click', e => { const g = e.target.closest('[data-kk]'); if (g) { kitSel = g.dataset.kk; drawKit(); } });
+$('#kitSvg').addEventListener('keydown', e => { const g = e.target.closest('[data-kk]'); if (g && (e.key==='Enter'||e.key===' ')) { e.preventDefault(); kitSel = g.dataset.kk; drawKit(); } });
+
+/* 播放一張訂單：每一步亮起對應的廚房設備 */
+const order = [
+  {k:'sys',   t:'📋 先看店規：湯頭用本店配方、15 分鐘內出餐。', ai:'系統提示詞先告訴模型角色和規則'},
+  {k:'mem',   t:'📒 翻熟客筆記本：王先生對花生過敏。', ai:'讀入記憶，知道使用者的偏好'},
+  {k:'ctx',   t:'🧺 備料台只放這碗麵的料，上一桌的碗盤收掉。', ai:'上下文只放相關資訊，舊的摘要起來'},
+  {k:'tools', t:'🔪 主廚喊「切牛腱、下麵」，二廚照做。', ai:'模型開單，程式執行工具'},
+  {k:'perm',  t:'🧯 要開大火爆香，店長確認安全才放行。', ai:'危險動作先詢問使用者'},
+  {k:'verify',t:'👅 試吃：湯太鹹了！', ai:'跑測試，發現錯誤'},
+  {k:'loop',  t:'🔁 加點高湯再滾一下，再嘗一次 → 剛好。', ai:'錯誤送回模型，修到通過為止'},
+  {k:null,    t:'🍜 出餐：少辣、無香菜、無花生，15 分鐘內完成。', ai:'回報結果給使用者'}];
+let ordI = 0;
+function drawOrder(){
+  $('#ordList').innerHTML = order.map((s,i) => `<span class="n${i<ordI?' on':''}">${i+1}</span><span class="t${i<ordI?' on':''}">${esc(s.t)}<br><span class="note">對應 AI：${esc(s.ai)}</span></span>`).join('');
+  $('#ordNext').disabled = ordI >= order.length;
+  $('#ordNext').textContent = ordI === 0 ? '播放一張訂單 ▶' : '下一步 ▶';
+}
+$('#ordNext').onclick = () => { if (ordI < order.length) { ordI++; const s = order[ordI-1]; kitSel = s.k; drawKit(); if (!s.k) { $('#kitOut').className = 'out good'; $('#kitOut').innerHTML = '<h3 style="margin:0 0 6px">🍜 出餐完成</h3><p style="margin:0">同一位主廚，因為有完整的廚房，才能穩定、安全地端出客人要的那碗麵。AI Agent 也一樣。</p>'; } drawOrder(); } };
+$('#ordReset').onclick = () => { ordI = 0; kitSel = null; drawKit(); drawOrder(); };
+drawKit(); drawOrder();
+
+/* ================= 第 5 章：Loss 曲線 ================= */
+function lossAt(e, ds, lr){
+  const rate = 0.32*lr;
+  let tr = 0.15 + 2.3*Math.exp(-rate*e);
+  const best = 3 + ds*1.2;                       /* 資料越多，越晚才過擬合 */
+  let va = tr + 0.25/Math.sqrt(ds) + 0.012*Math.max(0, e-best)**2 / Math.sqrt(ds);
+  if (lr > 2) { const n = 0.18*Math.sin(e*2.3); tr += n; va += n + 0.15; } /* 學習率太大會震盪 */
+  return [tr, va];
+}
+function drawLoss(){
+  const E = +$('#ep').value, ds = +$('#ds').value, lr = +$('#lr').value;
+  $('#epVal').textContent = E; $('#dsVal').textContent = (ds*1000).toLocaleString();
+  const X = e => 50 + (e-1)/29*390, Y = v => 240 - Math.min(v,2.8)/2.8*215;
+  let tp = '', vp = '';
+  for (let e = 1; e <= 30; e += 0.5) { const [t,v] = lossAt(e, ds, lr); tp += (tp?'L':'M') + X(e).toFixed(1)+' '+Y(t).toFixed(1); vp += (vp?'L':'M') + X(e).toFixed(1)+' '+Y(v).toFixed(1); }
+  let bestE = 1, bestV = 9; for (let e = 1; e <= 30; e++) { const v = lossAt(e, ds, lr)[1]; if (v < bestV) { bestV = v; bestE = e; } }
+  const [t, v] = lossAt(E, ds, lr);
+  let g = '';
+  [0,1,2].forEach(k => g += `<path d="M50 ${Y(k)}H440" stroke="var(--grid)"/><text x="40" y="${Y(k)+4}" font-size="11" text-anchor="end" fill="var(--text-muted)">${k}</text>`);
+  g += `<path d="M50 240H440M50 25V240" stroke="var(--text-muted)"/>
+    <text x="245" y="272" text-anchor="middle" font-size="12" fill="var(--text-muted)">Epoch</text>
+    <rect x="${X(bestE)-4}" y="25" width="8" height="215" fill="var(--good)" opacity=".18"/>
+    <text x="${X(bestE)}" y="20" text-anchor="middle" font-size="11" fill="var(--good)" font-weight="700">最佳點</text>
+    <path d="${tp}" fill="none" stroke="var(--accent-primary)" stroke-width="3"/>
+    <path d="${vp}" fill="none" stroke="var(--accent-secondary)" stroke-width="3"/>
+    <path d="M${X(E)} 25V240" stroke="var(--text-main)" stroke-dasharray="4 4"/>
+    <circle cx="${X(E)}" cy="${Y(v)}" r="12" fill="none" stroke="var(--accent-secondary)" stroke-width="2" class="pulse"/>
+    <circle cx="${X(E)}" cy="${Y(v)}" r="5" fill="var(--accent-secondary)"/>
+    <circle cx="${X(E)}" cy="${Y(t)}" r="5" fill="var(--accent-primary)"/>
+    <text x="436" y="${Y(lossAt(30,ds,lr)[0])-8}" text-anchor="end" font-size="12" fill="var(--accent-primary)" font-weight="700">訓練</text>
+    <text x="436" y="${Y(lossAt(30,ds,lr)[1])-8}" text-anchor="end" font-size="12" fill="var(--accent-secondary)" font-weight="700">驗證</text>`;
+  $('#lossSvg').innerHTML = g;
+  $('#trBar').style.width = Math.min(100, t/2.8*100) + '%'; $('#trV').textContent = t.toFixed(2);
+  $('#vaBar').style.width = Math.min(100, v/2.8*100) + '%'; $('#vaV').textContent = v.toFixed(2);
+  const o = $('#lossOut');
+  if (lr > 2) { o.className = 'out bad'; o.innerHTML = '學習率太大：每一步改太多，Loss 上下震盪，學不穩。'; }
+  else if (E < bestE - 2) { o.className = 'out warn'; o.innerHTML = `<b>欠擬合</b>：還沒學夠，兩條線都還在下降。最佳點大約在第 ${bestE} 輪。`; }
+  else if (E > bestE + 2) { o.className = 'out bad'; o.innerHTML = `<b>過擬合</b>：訓練 Loss 一直降，驗證 Loss 卻回升。模型在「背答案」，遇到新題目反而變差。應該在第 ${bestE} 輪附近停（Early Stopping），或增加資料量。`; }
+  else { o.className = 'out good'; o.innerHTML = `<b>剛好</b>：驗證 Loss 在最低點附近，這時存下的模型最能處理沒看過的資料。`; }
+}
+['#ep','#ds','#lr'].forEach(s => $(s).addEventListener('input', drawLoss)); drawLoss();
+
+/* LoRA 參數量 */
+const ranks = [1,2,4,8,16,32,64], D = 4096;
+function drawLora(){
+  const r = ranks[+$('#rk').value]; $('#rVal').textContent = r;
+  const full = D*D, lo = 2*D*r, pct = lo/full*100;
+  const w = 6 + r/64*50;
+  $('#loraSvg').innerHTML = `
+    <rect x="20" y="20" width="200" height="200" rx="10" fill="var(--bg-subtle)" stroke="var(--text-muted)" stroke-width="2"/>
+    <text x="120" y="112" text-anchor="middle" font-size="22" font-weight="900" fill="var(--text-muted)">W 🔒</text>
+    <text x="120" y="138" text-anchor="middle" font-size="12" fill="var(--text-muted)">凍結（不訓練）</text>
+    <text x="120" y="242" text-anchor="middle" font-size="12" fill="var(--text-muted)">${D}×${D}</text>
+    <text x="244" y="126" text-anchor="middle" font-size="26" font-weight="900" fill="var(--text-main)">+</text>
+    <rect x="270" y="20" width="${w}" height="200" rx="6" fill="var(--accent-secondary)" class="breathe"/>
+    <text x="${270+w/2}" y="242" text-anchor="middle" font-size="12" fill="var(--accent-secondary)" font-weight="700">B</text>
+    <rect x="${290+w}" y="20" width="${Math.min(200, 420-290-w)}" height="${w}" rx="6" fill="var(--accent-primary)" class="breathe"/>
+    <text x="${300+w}" y="${36+w}" font-size="12" fill="var(--accent-primary)" font-weight="700">A</text>
+    <text x="${300+w}" y="${60+w}" font-size="12" fill="var(--text-muted)">只訓練 B、A</text>`;
+  $('#loBar').style.width = Math.max(.8, pct) + '%';
+  $('#loV').textContent = lo >= 1e6 ? (lo/1e6).toFixed(2)+'M' : (lo/1e3).toFixed(0)+'K';
+  $('#loOut').className = 'out good';
+  $('#loOut').innerHTML = `r=${r} 時只要訓練 <b class="mono">${pct.toFixed(2)}%</b> 的參數。訓練完的 LoRA 檔案通常只有幾 MB 到幾百 MB，可以像外掛一樣換來換去。r 越大，能學的東西越多，但也越吃記憶體。`;
+}
+$('#rk').addEventListener('input', drawLora); drawLora();
+
+/* ================= 第 6 章：Agent 迴圈 ================= */
+const agSteps = [
+  {n:'goal',  l:'🎯 目標：把 ~/Downloads 的 PDF 依課程分類，並寫一份清單'},
+  {n:'think', l:'💭 思考：先看看資料夾裡有什麼。'},
+  {n:'act',   l:'🔧 行動：list_dir("~/Downloads")'},
+  {n:'obs',   l:'👀 觀察：AI導論_W3.pdf、程式設計_作業2.pdf、AI導論_W4.pdf、發票.jpg'},
+  {n:'think', l:'💭 思考：有兩門課，發票.jpg 不是 PDF 不要動。先建資料夾。'},
+  {n:'act',   l:'🔧 行動：make_dir("~/Downloads/AI導論")、make_dir(".../程式設計")'},
+  {n:'obs',   l:'👀 觀察：建立成功'},
+  {n:'act',   l:'🔧 行動：move_file × 3（Harness 先詢問使用者：允許移動 3 個檔案？✅）'},
+  {n:'obs',   l:'👀 觀察：⚠ 程式設計_作業2.pdf 移動失敗：檔案正在使用中'},
+  {n:'think', l:'💭 思考：可能被開著，換方法：先複製，再提醒使用者刪原檔。'},
+  {n:'act',   l:'🔧 行動：copy_file("程式設計_作業2.pdf", ".../程式設計/")'},
+  {n:'obs',   l:'👀 觀察：複製成功'},
+  {n:'act',   l:'🔧 行動：write_file("~/Downloads/清單.md", "## AI導論 …")'},
+  {n:'done',  l:'✅ 完成：已分類 3 個 PDF、產生清單.md。提醒：原本的 程式設計_作業2.pdf 還在，關閉後可以手動刪除。'}];
+let agI = 0, agTimer = null;
+function drawAgent(){
+  const s = agSteps[Math.max(0, agI-1)], act = agI === 0 ? 'goal' : s.n;
+  const nodes = [{k:'think',x:210,y:70,t:'💭 思考',c:'var(--accent-primary)'},{k:'act',x:340,y:255,t:'🔧 行動',c:'var(--accent-secondary)'},{k:'obs',x:80,y:255,t:'👀 觀察',c:'var(--good)'}];
+  let g = `<defs><marker id="ar6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--text-muted)"/></marker></defs>
+    <path d="M255 95 Q330 140 335 215" stroke="var(--text-muted)" stroke-width="2.5" fill="none" class="flow-slow" marker-end="url(#ar6)"/>
+    <path d="M290 270 Q210 300 130 270" stroke="var(--text-muted)" stroke-width="2.5" fill="none" class="flow-slow" marker-end="url(#ar6)"/>
+    <path d="M85 215 Q90 140 165 95" stroke="var(--text-muted)" stroke-width="2.5" fill="none" class="flow-slow" marker-end="url(#ar6)"/>
+    <text x="210" y="185" text-anchor="middle" font-size="13" fill="var(--text-muted)">${act==='done'?'目標達成，跳出迴圈':'重複直到完成'}</text>
+    <text x="210" y="205" text-anchor="middle" font-size="12" fill="var(--text-muted)" class="mono">步驟 ${agI}/${agSteps.length}</text>`;
+  nodes.forEach(n => {
+    const hot = n.k === act;
+    g += (hot ? `<circle cx="${n.x}" cy="${n.y}" r="50" fill="none" stroke="${n.c}" stroke-width="3" class="pulse"/><circle cx="${n.x}" cy="${n.y}" r="50" fill="${n.c}" opacity=".2" class="breathe"/>` : '')
+      + `<circle cx="${n.x}" cy="${n.y}" r="42" fill="${hot?n.c:'var(--bg-card)'}" stroke="${n.c}" stroke-width="3"/>
+      <text x="${n.x}" y="${n.y+6}" text-anchor="middle" font-size="16" font-weight="900" fill="${hot?'#fff':'var(--text-main)'}">${n.t}</text>`;
+  });
+  if (act === 'done') g += `<circle cx="210" cy="140" r="26" fill="var(--good)" class="breathe"/><text x="210" y="148" text-anchor="middle" font-size="22" fill="#fff">✓</text>`;
+  $('#agSvg').innerHTML = g;
+  $('#agLog').innerHTML = agSteps.slice(0, Math.max(1, agI)).map((x,i) => `<div style="margin-bottom:8px;animation:fade-in .3s;${x.l.includes('⚠')?'color:#FCA5A5':''}">${esc(x.l)}</div>`).join('');
+  $('#agLog').scrollTop = 1e6;
+  $('#agCount').textContent = agI >= agSteps.length ? '完成' : '';
+  $('#agNext').disabled = agI >= agSteps.length;
+}
+function agStep(){ if (agI < agSteps.length) { agI++; drawAgent(); } else stopAuto(); }
+function stopAuto(){ clearInterval(agTimer); agTimer = null; $('#agAuto').textContent = '自動播放'; }
+$('#agNext').onclick = () => { stopAuto(); agStep(); };
+$('#agAuto').onclick = () => { if (agTimer) return stopAuto(); if (agI >= agSteps.length) agI = 0; $('#agAuto').textContent = '暫停'; agTimer = setInterval(agStep, 1300); };
+$('#agReset').onclick = () => { stopAuto(); agI = 0; drawAgent(); };
+drawAgent();
+
+/* ================= 第 7 章：Function Calling 時序圖 ================= */
+const lanes = [['使用者',95],['你的程式（Harness）',290],['LLM（雲端）',485],['檔案系統',670]];
+const fcSteps = [
+  {f:0,t:1,l:'「幫我摘要 notes/todo.txt」', p:'使用者在聊天框輸入：\n幫我摘要 notes/todo.txt'},
+  {f:1,t:2,l:'訊息 ＋ 工具清單（JSON Schema）', p:'{\n  "messages": [{"role":"user","content":"幫我摘要 notes/todo.txt"}],\n  "tools": [{"type":"function","function":{\n     "name":"read_file",\n     "description":"讀取文字檔內容",\n     "parameters":{"type":"object","properties":{"path":{"type":"string"}}}}}]\n}'},
+  {f:2,t:1,l:'tool_call：read_file', p:'// 模型沒有讀檔，只回傳一張「請幫我讀」的單子\n{\n  "tool_calls": [{\n    "id": "call_01",\n    "function": {"name":"read_file","arguments":"{\\"path\\":\\"notes/todo.txt\\"}"}\n  }]\n}'},
+  {f:1,t:3,l:'open("notes/todo.txt")', p:'# 你的程式（在你電腦上）檢查權限後，真的去開檔\nresult = read_file("notes/todo.txt")'},
+  {f:3,t:1,l:'檔案內容', p:'- 週三前改完期中考卷\n- 準備第 7 週 RAG 講義\n- 回覆系辦的課表信'},
+  {f:1,t:2,l:'role: tool（執行結果）', p:'{"role":"tool","tool_call_id":"call_01",\n "content":"- 週三前改完期中考卷\\n- 準備第 7 週 RAG 講義\\n- 回覆系辦的課表信"}'},
+  {f:2,t:1,l:'最終回答（純文字）', p:'你這週有三件事：改期中考卷（週三前）、準備 RAG 講義、回覆系辦的信。'},
+  {f:1,t:0,l:'顯示回答', p:'聊天畫面顯示模型的回答。\n整個過程中，LLM 從沒直接碰過你的硬碟。'}];
+let fcI = 0;
+function drawFC(){
+  let g = `<defs><marker id="ar7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--text-muted)"/></marker></defs>`;
+  lanes.forEach(([n,x],i) => {
+    g += `<rect x="${x-82}" y="10" width="164" height="40" rx="12" fill="${i===2?'var(--accent-primary)':'var(--bg-subtle)'}" stroke="var(--border-color)" stroke-width="2"/>
+      <text x="${x}" y="36" text-anchor="middle" font-size="14" font-weight="700" fill="${i===2?'#fff':'var(--text-main)'}">${n}</text>
+      <path d="M${x} 52V410" stroke="var(--grid)" stroke-width="2" stroke-dasharray="5 5"/>`;
+  });
+  fcSteps.forEach((s,i) => {
+    const y = 80 + i*42, x1 = lanes[s.f][1], x2 = lanes[s.t][1], shown = i < fcI, cur = i === fcI-1;
+    const col = s.f === 3 || s.t === 3 ? 'var(--good)' : s.f === 2 || s.t === 2 ? 'var(--accent-primary)' : 'var(--accent-secondary)';
+    const pad = x2 > x1 ? 8 : -8;
+    g += `<g opacity="${shown?1:.15}">
+      <path d="M${x1+pad} ${y}H${x2-pad}" stroke="${col}" stroke-width="${cur?4:2.5}" ${cur?'class="flow"':''} marker-end="url(#ar7)"/>
+      <circle cx="${x1}" cy="${y}" r="11" fill="${col}"/><text x="${x1}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${i+1}</text>
+      <text x="${(x1+x2)/2}" y="${y-8}" text-anchor="middle" font-size="12" fill="var(--text-main)" font-weight="${cur?700:400}">${s.l}</text></g>`;
+    if (cur) g += `<circle cx="${x2}" cy="${y}" r="14" fill="none" stroke="${col}" stroke-width="2" class="pulse"/>`;
+  });
+  $('#fcSvg').innerHTML = g;
+  const s = fcSteps[fcI-1];
+  $('#fcCap').textContent = s ? `步驟 ${fcI}：${s.l}` : '按「下一步」開始';
+  $('#fcPayload').textContent = s ? s.p : '';
+  $('#fcNext').disabled = fcI >= fcSteps.length;
+  $('#fcCount').textContent = `${fcI} / ${fcSteps.length}`;
+}
+/* ===== 第 7 章：JSON Schema 逐行解析 ===== */
+const CAT = {fix:['#38BDF8','固定'], own:['#F59E0B','自訂'], std:['#34D399','標準']};
+const scLines = [
+  ['tools = [', '', null],
+  ['    {', '', null],
+  ['        "type": "function",', '【固定】目前幾乎都填 "function"', 'fix', '告訴 API「這是一個函式工具」。OpenAI 相容格式目前都填 "function"。'],
+  ['        "function": {', '【固定】固定鍵名', 'fix', '函式的定義都包在這個鍵底下。不同家的外層包裝略有不同：Anthropic 原生 API 沒有這一層，直接寫 name、description、input_schema；Gemini 原生 SDK 叫 function_declarations。裡面的 JSON Schema 寫法則是共通的。'],
+  ['            "name": "run_shell",', '【自訂名稱】但僅限英數字與底線，不能有空白或中文', 'own', '模型回傳 tool_call 時用這個名字，你的程式再用名字找到對應的 Python 函式。用英數字和底線最保險（OpenAI 也接受連字號），長度在 64 字元以內。'],
+  ['            "description": "...",', '【自訂文字】極度重要！模型靠這句話決定「什麼時候該用這個工具」', 'own', '模型看不到你的 Python 程式，只看得到這句話。要寫清楚「它做什麼」和「什麼時候該用」，必要時也寫「什麼時候不要用」。工具很多時，description 寫得好不好直接決定模型會不會選對工具。'],
+  ['            "parameters": {', '【固定】參數定義區塊，遵循標準 JSON Schema', 'fix', '從這裡開始是標準 JSON Schema，用來描述「參數長什麼樣子」。各家 API 在這個區塊的寫法大致相同。'],
+  ['                "type": "object",', '【固定】參數最外層一定是 object', 'fix', '函式的所有參數就像一個 Python dict，所以最外層固定是 object。'],
+  ['                "properties": {', '【固定】列出這個函式需要哪些參數', 'fix', 'properties 裡每個鍵是一個參數名稱，值是那個參數的規則。'],
+  ['                    "cmd": {', '【自訂參數名】要跟下面 Python 程式讀取的 key 一致', 'own', '模型產生的 arguments 會是 {"cmd": "ls -la"}，Python 端用 args["cmd"] 讀取。兩邊名稱只要差一個字就會出現 KeyError。'],
+  ['                        "type": "string",', '【標準型別】string, integer, number, boolean, array, object', 'std', 'JSON Schema 的基本型別。integer 是整數、number 可以有小數；array 還要再用 "items" 說明元素型別，例如 {"type":"array","items":{"type":"string"}}。'],
+  ['                        "description": "..."', '【強烈建議補上】告訴模型這個參數要填什麼格式', 'std', '參數的使用說明：格式、範例、單位。例如「Linux shell 指令，例如 ls -la」。寫得越具體，模型越不容易填錯。'],
+  ['                    }', '', null],
+  ['                },', '', null],
+  ['                "required": ["cmd"]', '【標準陣列】指定哪些參數是「必填」的', 'std', '列在這裡的參數模型一定會填；沒列的就是選填。JSON Schema 還有 enum（限定選項）、minimum／maximum（數值範圍）、default 等關鍵字可以用。'],
+  ['            }', '', null],
+  ['        }', '', null],
+  ['    }', '', null],
+  [']', '', null]];
+const padTo = 37;
+$('#scRaw').textContent = scLines.map(l => l[1] ? l[0].padEnd(padTo) + '# ' + l[1] : l[0]).join('\n');
+let scSel = 4, scFilter = null;
+function drawSchema(){
+  $('#scView').className = 'schema' + (scFilter ? ' filter' : '');
+  $('#scView').innerHTML = scLines.map((l,i) => {
+    const c = l[2] ? CAT[l[2]][0] : 'transparent';
+    return `<div class="ln${i===scSel?' sel':''}${l[2]&&l[2]===scFilter?' hit':''}" data-i="${i}" style="--c:${c}"><span>${esc(l[1] ? l[0].padEnd(padTo) : l[0])}</span>${l[1]?`<span class="cm"># ${esc(l[1])}</span>`:''}</div>`;
+  }).join('');
+  $$('#scLegend button').forEach(b => b.classList.toggle('on', b.dataset.cat === scFilter));
+  const l = scLines[scSel], o = $('#scOut');
+  if (l && l[2]) { o.className = 'out good'; o.innerHTML = `<span class="tag" style="background:${CAT[l[2]][0]};color:#fff">${CAT[l[2]][1]}</span> <code>${esc(l[0].trim())}</code><p style="margin:6px 0 0">${esc(l[3])}</p>`; }
+  else { o.className = 'out'; o.textContent = '這一行是括號，用來把結構包起來。點有註解的行看說明。'; }
+}
+$('#scView').addEventListener('click', e => { const r = e.target.closest('.ln'); if (r) { scSel = +r.dataset.i; drawSchema(); } });
+$('#scLegend').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; scFilter = scFilter === b.dataset.cat ? null : b.dataset.cat; if (scFilter) scSel = scLines.findIndex(l => l[2] === scFilter); drawSchema(); });
+drawSchema();
+
+/* 自己做一個工具定義 */
+function buildTool(){
+  const name = $('#tbName').value.trim(), p = $('#tbParam').value.trim(), desc = $('#tbDesc').value.trim(),
+        type = $('#tbType').value, pdesc = $('#tbPDesc').value.trim(), req = $('#tbReq').checked, en = $('#tbEnum').checked;
+  const prop = {type};
+  if (type === 'array') prop.items = {type:'string'};
+  if (pdesc) prop.description = pdesc;
+  if (en && type === 'string') prop.enum = ['選項A', '選項B'];
+  const tool = {type:'function', function:{name, description:desc, parameters:{type:'object', properties:{[p]:prop}, required: req ? [p] : []}}};
+  $('#tbOut').textContent = JSON.stringify(tool, null, 2);
+  const ok = s => /^[A-Za-z0-9_-]{1,64}$/.test(s), msg = [];
+  $('#tbName').classList.toggle('err', !ok(name)); $('#tbParam').classList.toggle('err', !ok(p));
+  if (!ok(name)) msg.push('❌ 函式名稱只能用英數字、底線（或連字號），不能有中文、空白，最多 64 字元。');
+  if (!ok(p)) msg.push('❌ 參數名稱建議只用英數字和底線，Python 端才好讀取。');
+  if (desc.length < 12) msg.push('⚠ 工具說明太短，模型可能不知道什麼時候該用它。');
+  if (!pdesc) msg.push('⚠ 建議補上參數說明，告訴模型要填什麼格式。');
+  if (en && type !== 'string') msg.push('⚠ 這個示範只在 string 型別加上 enum。');
+  if (type === 'array') msg.push('ℹ️ array 型別已自動加上 items，說明陣列裡每個元素的型別。');
+  const bad = msg.some(m => m.startsWith('❌')), warn = msg.some(m => m.startsWith('⚠'));
+  $('#tbCheck').className = 'out ' + (bad ? 'bad' : warn ? 'warn' : 'good');
+  $('#tbCheck').innerHTML = msg.length ? msg.map(esc).join('<br>') : `✅ 格式正確。模型會回傳像 <code>{"name":"${esc(name)}","arguments":"{\\"${esc(p)}\\": …}"}</code> 的工具呼叫。`;
+}
+['#tbName','#tbParam','#tbDesc','#tbType','#tbPDesc','#tbReq','#tbEnum'].forEach(s => $(s).addEventListener('input', buildTool));
+buildTool();
+
+$('#fcNext').onclick = () => { if (fcI < fcSteps.length) { fcI++; drawFC(); } };
+$('#fcReset').onclick = () => { fcI = 0; drawFC(); };
+drawFC();
+
+/* ================= 第 8 章：M×N vs M+N ================= */
+function drawMN(){
+  const M = +$('#mApps').value, N = +$('#nTools').value, mcp = $('#mcpOn').checked;
+  $('#mVal').textContent = M; $('#nVal').textContent = N;
+  const ay = i => 30 + i*(240/Math.max(1,M-1||1)) + (M===1?120:0);
+  const ty = j => 30 + j*(240/Math.max(1,N-1||1)) + (N===1?120:0);
+  let g = '';
+  if (mcp) {
+    for (let i=0;i<M;i++) g += `<path d="M90 ${ay(i)}L200 150" stroke="var(--accent-primary)" stroke-width="2" class="flow"/>`;
+    for (let j=0;j<N;j++) g += `<path d="M260 150L370 ${ty(j)}" stroke="var(--accent-secondary)" stroke-width="2" class="flow"/>`;
+    g += `<circle cx="230" cy="150" r="38" fill="var(--accent-primary)" opacity=".25" class="breathe"/><circle cx="230" cy="150" r="30" fill="var(--bg-card)" stroke="var(--accent-primary)" stroke-width="3"/><text x="230" y="156" text-anchor="middle" font-size="15" font-weight="900" fill="var(--accent-primary)">MCP</text>`;
+  } else {
+    for (let i=0;i<M;i++) for (let j=0;j<N;j++) g += `<path d="M90 ${ay(i)}L370 ${ty(j)}" stroke="var(--bad)" stroke-width="1.5" opacity=".55"/>`;
+  }
+  for (let i=0;i<M;i++) g += `<rect x="20" y="${ay(i)-13}" width="70" height="26" rx="8" fill="var(--bg-subtle)" stroke="var(--accent-primary)" stroke-width="2"/><text x="55" y="${ay(i)+5}" text-anchor="middle" font-size="12" fill="var(--text-main)">App ${i+1}</text>`;
+  for (let j=0;j<N;j++) g += `<rect x="370" y="${ty(j)-13}" width="72" height="26" rx="8" fill="var(--bg-subtle)" stroke="var(--accent-secondary)" stroke-width="2"/><text x="406" y="${ty(j)+5}" text-anchor="middle" font-size="12" fill="var(--text-main)">工具 ${j+1}</text>`;
+  $('#mnSvg').innerHTML = g;
+  const o = $('#mnOut');
+  o.className = 'out ' + (mcp ? 'good' : 'bad');
+  o.innerHTML = mcp
+    ? `需要寫 <b class="mono" style="font-size:24px">${M+N}</b> 份串接程式。<br>每個 App 實作一次 MCP Client，每個工具做成一次 MCP Server，就能互通。新增一個工具，所有 App 立刻能用。`
+    : `需要寫 <b class="mono" style="font-size:24px">${M*N}</b> 份串接程式。<br>每個 App 都要為每個工具各寫一次 Function Calling 的串接，格式還各家不同。`;
+}
+['#mApps','#nTools','#mcpOn'].forEach(s => $(s).addEventListener('input', drawMN)); drawMN();
+
+/* MCP 插拔模擬 */
+const servers = [
+  {k:'fs', n:'📁 filesystem', tools:['list_directory','read_file','write_file']},
+  {k:'gh', n:'🐙 github', tools:['search_repositories','create_issue']},
+  {k:'db', n:'🗄️ sqlite', tools:['query']}];
+const plugged = {fs:false, gh:false, db:false};
+const mreqs = [
+  {q:'讀取 ~/課程/期末考.md 並整理重點', s:'fs', tool:'read_file', arg:'{"path":"~/課程/期末考.md"}', ok:'已讀取期末考.md（約 1,200 字），重點：範圍第 1–8 章、上機考、可帶一張 A4 小抄。', perm:true},
+  {q:'在 GitHub 專案開一個 issue：修正登入錯誤', s:'gh', tool:'create_issue', arg:'{"title":"修正登入錯誤"}', ok:'已在 repo 建立 issue #42「修正登入錯誤」。'},
+  {q:'查詢成績資料庫的期中平均分數', s:'db', tool:'query', arg:'{"sql":"SELECT AVG(midterm) FROM scores"}', ok:'查詢結果：期中平均 72.4 分。'}];
+$('#mcpPlugs').innerHTML = servers.map(s => `<label class="switch" style="margin-inline-end:14px"><input type="checkbox" data-sk="${s.k}">插上 ${s.n}</label>`).join('');
+$('#mcpReq').innerHTML = mreqs.map((r,i) => `<option value="${i}">${r.q}</option>`).join('');
+let mcpStage = -1, mcpResult = null, mcpTimer = null;
+function drawMCPChain(){
+  const r = mreqs[+$('#mcpReq').value];
+  const boxes = [{x:70,t:'LLM',s:'決定要用工具'},{x:225,t:'Host / Harness',s:'Agent 迴圈＋權限'},{x:390,t:'MCP Client',s:'標準協定'},{x:550,t:'MCP Server',s:servers.find(s=>s.k===r.s).n},{x:705,t:'你的資源',s:r.s==='fs'?'硬碟檔案':r.s==='gh'?'GitHub':'資料庫'}];
+  const tools = servers.filter(s => plugged[s.k]).flatMap(s => s.tools);
+  let g = `<text x="20" y="22" font-size="13" fill="var(--text-muted)">模型看得到的工具：</text>`;
+  g += tools.length ? tools.map((t,i) => `<g><rect x="${150+i*102}" y="8" width="96" height="22" rx="11" fill="var(--bg-subtle)" stroke="var(--accent-primary)"/><text x="${198+i*102}" y="23" text-anchor="middle" font-size="11" fill="var(--text-main)" class="mono">${t}</text></g>`).join('')
+    : `<text x="150" y="22" font-size="13" fill="var(--bad)" font-weight="700">（沒有，還沒插上任何 MCP Server）</text>`;
+  boxes.forEach((b,i) => {
+    const lit = i <= mcpStage && mcpResult !== 'fail' || (mcpResult==='fail' && i <= mcpStage);
+    const failHere = mcpResult === 'fail' && i === mcpStage;
+    if (i < boxes.length-1) g += `<path d="M${b.x+62} 140H${boxes[i+1].x-62}" stroke="${i < mcpStage ? 'var(--accent-primary)' : 'var(--grid)'}" stroke-width="3" ${i < mcpStage ? 'class="flow"' : ''}/>`;
+    g += `<rect x="${b.x-60}" y="105" width="120" height="70" rx="14" fill="${failHere?'var(--bad)':lit?'var(--accent-primary)':'var(--bg-subtle)'}" stroke="${failHere?'var(--bad)':'var(--border-color)'}" stroke-width="2"/>
+      <text x="${b.x}" y="134" text-anchor="middle" font-size="14" font-weight="900" fill="${lit||failHere?'#fff':'var(--text-main)'}">${b.t}</text>
+      <text x="${b.x}" y="156" text-anchor="middle" font-size="11" fill="${lit||failHere?'#fff':'var(--text-muted)'}">${esc(b.s)}</text>`;
+    if (i === mcpStage && mcpResult !== 'done') g += `<rect x="${b.x-60}" y="105" width="120" height="70" rx="14" fill="none" stroke="${failHere?'var(--bad)':'var(--accent-secondary)'}" stroke-width="3" class="pulse"/>`;
+  });
+  if (mcpResult === 'done') g += `<path d="M705 190 Q390 250 70 190" stroke="var(--good)" stroke-width="3" fill="none" class="flow"/><text x="390" y="238" text-anchor="middle" font-size="13" fill="var(--good)" font-weight="700">結果一路傳回給 LLM，再整理成回答</text>`;
+  $('#mcpSvg').innerHTML = g;
+}
+function runMCP(){
+  clearInterval(mcpTimer);
+  const r = mreqs[+$('#mcpReq').value], o = $('#mcpOut');
+  mcpStage = 0; mcpResult = 'run'; drawMCPChain();
+  o.className = 'out warn'; o.textContent = '處理中…';
+  /* 決定會在哪一站失敗 */
+  let failAt = -1, msg = '';
+  if (!plugged[r.s]) { failAt = 0; msg = `模型的工具清單裡沒有 ${r.tool}，它只能回答「我無法存取」，或更糟：憑空編一份內容（幻覺）。先插上 ${servers.find(s=>s.k===r.s).n}。`; }
+  else if (r.perm && !$('#mcpPerm').checked) { failAt = 1; msg = `模型送出 tool_call：${r.tool}(${r.arg})，但 Host 跳出「允許存取 ~/課程 嗎？」使用者沒核准，所以檔案沒被讀取。這就是 Harness 權限把關的地方。`; }
+  mcpTimer = setInterval(() => {
+    if (failAt >= 0 && mcpStage === failAt) { clearInterval(mcpTimer); mcpResult = 'fail'; drawMCPChain(); o.className = 'out bad'; o.textContent = '⚠ ' + msg; return; }
+    if (mcpStage >= 4) { clearInterval(mcpTimer); mcpResult = 'done'; drawMCPChain(); o.className = 'out good';
+      o.innerHTML = `<span class="mono" style="font-size:13px">tool_call → ${esc(r.tool)}(${esc(r.arg)})</span><br>✅ ${esc(r.ok)}`; return; }
+    mcpStage++; drawMCPChain();
+  }, 600);
+}
+$('#mcpPlugs').addEventListener('change', e => { const k = e.target.dataset.sk; if (k) { plugged[k] = e.target.checked; mcpStage = -1; mcpResult = null; drawMCPChain(); } });
+$('#mcpReq').addEventListener('change', () => { clearInterval(mcpTimer); mcpStage = -1; mcpResult = null; drawMCPChain(); $('#mcpOut').className='out'; $('#mcpOut').textContent = '選好請求後按「送出」。'; });
+$('#mcpRun').onclick = runMCP;
+drawMCPChain(); $('#mcpOut').textContent = '先試試看什麼都不插就送出，再插上對應的 Server。';
+}
+</script>
+</body>
+</html>

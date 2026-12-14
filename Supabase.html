@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dopamine">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Supabase 資料庫教室</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap">
+<style>
+/* 版面：頂部章節選單＋精簡 hero；一次一章，左側講解、右側實驗台；章節由淺到深 */
+:root{
+  --font-display:"Noto Serif TC","Songti TC","PMingLiU",serif;
+  --font-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+/* 🌈 多巴胺（預設；沒有 data-theme 時也用它） */
+:root,:root[data-theme="dopamine"]{
+  --bg-main:#FEFCE8; --bg-card:#FFFFFF; --bg-soft:#E0F2FE;
+  --text-main:#0C4A6E; --text-muted:#0369A1; --border-color:#38BDF8;
+  --accent-primary:#0284C7; --accent-secondary:#F59E0B; --accent-warn:#F97316;
+  --ok:#059669; --err:#DC2626;
+  --code-bg:#0C4A6E; --code-fg:#F0F9FF; --code-muted:#7DD3FC;
+  --card-shadow:4px 4px 0px #FACC15; --card-border-width:2px; --card-border:#38BDF8;
+  --radius:14px;
+  color-scheme:light;
+}
+/* ☀️ 白天 */
+:root[data-theme="day"]{
+  --bg-main:#F8FAFC; --bg-card:#FFFFFF; --bg-soft:#EEF2F7;
+  --text-main:#0F172A; --text-muted:#475569; --border-color:#E2E8F0;
+  --accent-primary:#2563EB; --accent-secondary:#10B981; --accent-warn:#F59E0B;
+  --ok:#059669; --err:#DC2626;
+  --code-bg:#0F172A; --code-fg:#E2E8F0; --code-muted:#94A3B8;
+  --card-shadow:0 4px 20px -2px rgba(15,23,42,.08); --card-border-width:1px; --card-border:#E2E8F0;
+  --radius:10px;
+  color-scheme:light;
+}
+/* 🌙 黑夜 */
+:root[data-theme="night"]{
+  --bg-main:#0B0F19; --bg-card:#151C2C; --bg-soft:#1C2538;
+  --text-main:#F1F5F9; --text-muted:#94A3B8; --border-color:#26334D;
+  --accent-primary:#38BDF8; --accent-secondary:#A855F7; --accent-warn:#FBBF24;
+  --ok:#34D399; --err:#F87171;
+  --code-bg:#070A12; --code-fg:#E2E8F0; --code-muted:#7C8BA5;
+  --card-shadow:0 8px 30px rgba(0,0,0,.45); --card-border-width:1px; --card-border:#26334D;
+  --radius:10px;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg-main); color:var(--text-main);
+  font-family:var(--font-body); font-size:16px; line-height:1.75;
+  transition:background .3s,color .3s;
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg-card)}
+.gutter{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:var(--font-display);text-wrap:balance;line-height:1.3;margin:0}
+p{margin:0}
+code,.mono{font-family:var(--font-mono);font-size:.9em}
+:focus-visible{outline:3px solid var(--accent-primary);outline-offset:2px;border-radius:4px}
+button{font:inherit;color:inherit;cursor:pointer}
+
+/* ---------- 頂部 ---------- */
+header.top{
+  position:sticky;top:env(safe-area-inset-top,0px);z-index:20;
+  background:color-mix(in srgb,var(--bg-card) 92%,transparent);
+  backdrop-filter:blur(8px);border-bottom:var(--card-border-width) solid var(--card-border);
+}
+.top-inner{display:flex;align-items:center;gap:12px;padding-block:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;white-space:nowrap}
+.brand svg{flex:none}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;order:3;flex:1 1 100%;min-width:0;padding-block:2px 4px}
+@media (max-width:600px){.tab{font-size:12px;padding:3px 9px}}
+.tab{
+  border:var(--card-border-width) solid var(--border-color);background:transparent;
+  padding:4px 12px;border-radius:999px;font-size:13px;white-space:nowrap;color:var(--text-muted);
+  transition:background .2s,color .2s,border-color .2s;
+}
+.tab:hover{color:var(--text-main);border-color:var(--accent-primary)}
+.tab[aria-selected="true"]{background:var(--accent-primary);border-color:var(--accent-primary);color:var(--bg-card);font-weight:700;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent-primary) 28%,transparent),0 0 14px color-mix(in srgb,var(--accent-primary) 45%,transparent)}
+.stamp{font-family:var(--font-mono);font-size:11px;font-weight:400;color:var(--text-muted);letter-spacing:.02em}
+.themes{display:flex;gap:4px;margin-left:auto}
+.theme-btn{
+  border:var(--card-border-width) solid var(--border-color);background:var(--bg-card);
+  padding:4px 10px;border-radius:8px;font-size:13px;white-space:nowrap;
+}
+.theme-btn[aria-pressed="true"]{border-color:var(--accent-primary);box-shadow:inset 0 0 0 1px var(--accent-primary);font-weight:700}
+
+/* ---------- Hero ---------- */
+.hero{padding-block:32px 8px}
+.hero-grid{display:grid;gap:8px}
+.eyebrow{font-size:12px;letter-spacing:.12em;color:var(--accent-primary);font-weight:700}
+.hero h1{font-size:clamp(28px,4.4vw,44px);font-weight:900}
+.hero .lede{color:var(--text-muted);max-width:62ch}
+
+/* ---------- 章節 ---------- */
+main{padding-block:24px 64px}
+.chapter{display:grid;gap:24px}
+.ch-head{display:grid;gap:6px;max-width:70ch}
+.ch-head h2{font-size:clamp(24px,3vw,34px);font-weight:900}
+.level{display:inline-flex;gap:8px;align-items:center;font-size:13px;color:var(--text-muted)}
+.chip{font-size:12px;font-weight:700;padding:1px 10px;border-radius:999px;border:var(--card-border-width) solid currentColor}
+.chip.l1{color:var(--ok)} .chip.l2{color:var(--accent-primary)} .chip.l3{color:var(--accent-secondary)} .chip.l4{color:var(--accent-warn)}
+.lead{color:var(--text-muted);font-size:17px}
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px;align-items:start}
+@media (max-width:920px){.split{grid-template-columns:minmax(0,1fr)}}
+.prose{display:grid;gap:14px;min-width:0}
+.prose h3{font-size:20px;margin-top:6px}
+.prose ul,.prose ol{margin:0;padding-left:1.3em;display:grid;gap:4px}
+.analogy{border-left:4px solid var(--accent-warn);padding:10px 14px;background:var(--bg-soft);border-radius:0 8px 8px 0}
+.analogy b{color:var(--text-main)}
+.note{font-size:14px;color:var(--text-muted)}
+.lab{
+  background:var(--bg-card);border:var(--card-border-width) solid var(--card-border);
+  border-radius:var(--radius);box-shadow:var(--card-shadow);padding:18px;display:grid;gap:14px;min-width:0;
+}
+.lab-title{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
+.lab-title .live{width:8px;height:8px;border-radius:50%;background:var(--ok);position:relative}
+.lab-title .live::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--ok);animation:ring 1.8s ease-out infinite}
+.lab-hint{font-size:13px;color:var(--text-muted)}
+.svgbox{overflow-x:auto;border-radius:8px;background:var(--bg-soft)}
+.svgbox svg{display:block;width:100%;height:auto}
+.svgbox.wide svg{min-width:560px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:var(--card-border-width) solid var(--border-color);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:var(--bg-card);padding:6px 12px;font-size:14px;border-right:1px solid var(--border-color)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent-primary);color:var(--bg-card);font-weight:700}
+.btn{border:var(--card-border-width) solid var(--accent-primary);background:var(--accent-primary);color:var(--bg-card);padding:6px 14px;border-radius:8px;font-weight:700;font-size:14px}
+.btn.ghost{background:transparent;color:var(--accent-primary)}
+.btn:disabled{opacity:.4;cursor:default}
+label.field{display:inline-flex;gap:6px;align-items:center;font-size:14px}
+select{font:inherit;font-size:14px;padding:4px 8px;border-radius:6px;border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-main)}
+.toggle{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;padding:6px 10px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-card)}
+.toggle input{width:18px;height:18px;accent-color:var(--accent-primary)}
+.result{border-radius:8px;padding:10px 14px;font-size:14px;border:1px solid var(--border-color);background:var(--bg-soft)}
+.result.ok{border-color:var(--ok)} .result.err{border-color:var(--err)} .result.warn{border-color:var(--accent-warn)}
+.result strong.ok{color:var(--ok)} .result strong.err{color:var(--err)} .result strong.warn{color:var(--accent-warn)}
+.exist caption{caption-side:top;text-align:left;font-weight:700;font-size:13px;color:var(--text-muted);padding-bottom:6px}
+.exist tr.dup td{background:color-mix(in srgb,var(--err) 16%,var(--bg-card));font-weight:700;animation:blink 1s 3}
+.exist tr.new td{background:color-mix(in srgb,var(--ok) 16%,var(--bg-card));font-weight:700}
+.exist td.mono{font-family:var(--font-mono);text-align:center;font-variant-numeric:tabular-nums}
+.bigt td,.bigt th{text-align:center;white-space:nowrap}
+.bigt td.rep{background:color-mix(in srgb,var(--accent-warn) 28%,var(--bg-card))}
+.bigt td.chg{background:color-mix(in srgb,var(--ok) 18%,var(--bg-card))}
+.bigt td.bad{background:color-mix(in srgb,var(--err) 20%,var(--bg-card));font-weight:700}
+.bigt tr.del td{background:color-mix(in srgb,var(--err) 14%,var(--bg-card));text-decoration:line-through;color:var(--text-muted)}
+.counter{font-family:var(--font-mono);font-size:28px;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* 表格 */
+.tablebox{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--border-color);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--bg-soft);font-weight:700}
+td code{white-space:nowrap}
+
+/* 程式碼 */
+.code{border-radius:8px;overflow:hidden;background:var(--code-bg);color:var(--code-fg);min-width:0}
+.code-head{display:flex;justify-content:space-between;align-items:center;padding:6px 10px 6px 14px;font-size:12px;color:var(--code-muted);font-family:var(--font-mono);border-bottom:1px solid color-mix(in srgb,var(--code-fg) 12%,transparent)}
+.copy{border:1px solid color-mix(in srgb,var(--code-fg) 30%,transparent);background:transparent;color:var(--code-fg);font-size:12px;padding:2px 10px;border-radius:6px}
+.copy.done{border-color:var(--ok);color:var(--ok)}
+.code pre{margin:0;padding:12px 14px;overflow-x:auto;font-family:var(--font-mono);font-size:13px;line-height:1.6}
+.code .c{color:var(--code-muted)}
+.lang-tabs{display:flex;gap:4px;flex-wrap:wrap}
+
+/* URL 拆解 */
+.url{font-family:var(--font-mono);font-size:14px;line-height:2.2;word-break:break-all;background:var(--bg-soft);padding:8px 12px;border-radius:8px}
+.url button{border:0;border-bottom:2px solid var(--accent-primary);background:transparent;padding:1px 2px;font-family:inherit}
+.url button[aria-pressed="true"]{background:color-mix(in srgb,var(--accent-primary) 18%,transparent)}
+
+/* 練習 */
+.quiz{display:grid;gap:16px}
+.q{display:grid;gap:8px}
+.q p{font-weight:500}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.opt{text-align:left;border:var(--card-border-width) solid var(--border-color);background:var(--bg-card);padding:8px 12px;border-radius:8px;font-size:15px}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg-card))}
+.opt.wrong{border-color:var(--err);background:color-mix(in srgb,var(--err) 12%,var(--bg-card))}
+.explain{font-size:14px;color:var(--text-muted)}
+
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:8px;flex-wrap:wrap}
+
+/* ---------- SVG 共用樣式 ---------- */
+svg text{font-family:var(--font-body)}
+.th{fill:var(--bg-soft);stroke:var(--border-color)}
+.td{fill:var(--bg-card);stroke:var(--border-color);transition:fill .3s}
+.td.rowhi{fill:color-mix(in srgb,var(--accent-primary) 16%,var(--bg-card))}
+.td.cellhi{fill:color-mix(in srgb,var(--accent-warn) 40%,var(--bg-card))}
+.td.bad{fill:color-mix(in srgb,var(--err) 22%,var(--bg-card))}
+.td.good{fill:color-mix(in srgb,var(--ok) 22%,var(--bg-card))}
+.tht{fill:var(--text-main);font-size:12px;font-weight:700;text-anchor:middle}
+.tdt{fill:var(--text-main);font-size:12px;text-anchor:middle}
+.tbl-title{fill:var(--text-muted);font-size:12px;font-weight:700;font-family:var(--font-mono)}
+.small{fill:var(--text-muted);font-size:11px}
+.lbl{fill:var(--text-main);font-size:13px;font-weight:700}
+.flow{fill:none;stroke:var(--accent-primary);stroke-width:2;stroke-dasharray:6 6;animation:dash 1.2s linear infinite}
+.flow.alt{stroke:var(--accent-secondary)}
+.flow.err{stroke:var(--err)}
+.flow.ok{stroke:var(--ok)}
+.flow.muted{stroke:var(--border-color);animation:none}
+.blink{fill:none;stroke:var(--accent-warn);stroke-width:2.5;animation:blink 1s infinite}
+.blink.err{stroke:var(--err)}
+.breathe{transform-box:fill-box;transform-origin:center;animation:breathe 2.6s ease-in-out infinite}
+.pulse{transform-box:fill-box;transform-origin:center;animation:ring 1.8s ease-out infinite}
+.node{cursor:pointer}
+.node rect{fill:var(--bg-card);stroke:var(--border-color);stroke-width:1.5;transition:stroke .2s}
+.node:hover rect,.node.on rect{stroke:var(--accent-primary);stroke-width:2.5}
+.glow{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent-primary) 60%,transparent))}
+
+
+@keyframes dash{to{stroke-dashoffset:-24}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes breathe{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.08);opacity:1}}
+@keyframes ring{0%{transform:scale(.95);opacity:.8}100%{transform:scale(1.7);opacity:0}}
+@keyframes fadein{from{opacity:.2;transform:translateY(4px)}to{opacity:1;transform:none}}
+.fade{animation:fadein .35s ease-out}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap gutter top-inner">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+        <ellipse cx="13" cy="6" rx="9" ry="3.5" fill="none" stroke="var(--accent-primary)" stroke-width="2"/>
+        <path d="M4 6v14c0 2 4 3.5 9 3.5s9-1.5 9-3.5V6" fill="none" stroke="var(--accent-primary)" stroke-width="2"/>
+        <path d="M4 13c0 2 4 3.5 9 3.5s9-1.5 9-3.5" fill="none" stroke="var(--accent-secondary)" stroke-width="2"/>
+      </svg>
+      <span>資料庫教室</span>
+      <span class="stamp" title="最後更新">2026.12.14.A</span>
+    </div>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="章節"></nav>
+    <div class="themes" role="group" aria-label="主題">
+      <button class="theme-btn" data-set="dopamine" aria-pressed="true">🌈 多巴胺</button>
+      <button class="theme-btn" data-set="day" aria-pressed="false">☀️ 白天</button>
+      <button class="theme-btn" data-set="night" aria-pressed="false">🌙 黑夜</button>
+    </div>
+  </div>
+</header>
+
+<section class="hero gutter">
+  <div class="wrap hero-grid">
+    <div class="eyebrow">大一資料庫入門 · 互動講義</div>
+    <h1>從一張試算表，走到一支 API</h1>
+    <p class="lede">先弄懂資料為什麼要拆成好幾張表，再到 Supabase 建表、設好權限，最後用 Python 和 JavaScript 把資料庫當成 API 呼叫。每一章都有可以動手玩的實驗台。</p>
+  </div>
+</section>
+
+<main class="gutter">
+<div class="wrap">
+
+<!-- ========== 第 1 章 ========== -->
+<section class="chapter" data-ch="0">
+  <div class="ch-head">
+    <div class="level"><span class="chip l1">入門</span>第 1 章</div>
+    <h2>為什麼需要資料庫？</h2>
+    <p class="lead">試算表用起來很順手，直到同一件事被寫了好多次。</p>
+  </div>
+  <div class="split">
+    <div class="prose">
+      <p>把選課資料全部記在一張大表裡，每一列都同時寫著學生和課程的資料。王小明修兩門課，他的姓名、系所就出現兩次。</p>
+      <p>這會帶來三個麻煩：</p>
+      <ul>
+        <li><b>資料重複</b>：同一件事實存了很多次，浪費空間。</li>
+        <li><b>更新不一致</b>：改了這格忘了那格，資料就互相矛盾。</li>
+        <li><b>無處可放</b>：一門還沒人選的課，找不到地方記。</li>
+      </ul>
+      <div class="analogy"><b>關聯式資料庫的解法：</b>每一種東西一張表（學生、課程、選課紀錄），表和表之間用編號互相指。</div>
+      <p class="note">在右邊的實驗台選一個事件，比較「一張大表」和「拆成三張表」各要改幾格。</p>
+    </div>
+    <div class="lab">
+      <div class="lab-title"><span class="live"></span>實驗台：改一件事，要動幾格？</div>
+      <div class="controls">
+        <div class="seg" id="s1-mode">
+          <button aria-pressed="true" data-v="big">一張大表</button>
+          <button aria-pressed="false" data-v="split">拆成三張表</button>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="seg" id="s1-event">
+          <button aria-pressed="true" data-v="transfer">王小明轉到資管系</button>
+          <button aria-pressed="false" data-v="credits">微積分改 4 學分</button>
+          <button aria-pressed="false" data-v="newcourse">新開一門課</button>
+        </div>
+      </div>
+      <div class="svgbox"><svg id="s1-svg" viewBox="0 0 460 270" role="img" aria-label="資料表比較"></svg></div>
+      <div class="result" id="s1-res"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 第 2 章 ========== -->
+<section class="chapter" data-ch="1" hidden>
+  <div class="ch-head">
+    <div class="level"><span class="chip l1">入門</span>第 2 章</div>
+    <h2>主鍵與外鍵：資料怎麼互相指</h2>
+    <p class="lead">主鍵讓每一列都認得出來，外鍵讓表和表接得起來。</p>
+  </div>
+  <div class="split">
+    <div class="prose">
+      <h3>主鍵（Primary Key）</h3>
+      <div class="analogy"><b>類比：學號。</b>全校每位學生的學號都不一樣，看到學號就知道是誰。</div>
+      <p>主鍵是能唯一辨識每一列的欄位，要符合三個條件：</p>
+      <ol>
+        <li>不重複</li>
+        <li>不能空白（不能是 NULL）</li>
+        <li>最好永遠不會改變</li>
+      </ol>
+      <p>Supabase 常讓資料庫自動編號：<code>id bigint generated always as identity primary key</code>。</p>
+      <h3>外鍵（Foreign Key）</h3>
+      <div class="analogy"><b>類比：選課單上只寫學號。</b>不會把你的姓名、系所全抄一遍，要細節就拿學號去學生名冊查。</div>
+      <p>外鍵是指向另一張表主鍵的欄位。它帶來<b>參照完整性</b>：資料庫會擋下指向不存在資料的紀錄。</p>
+      <p>其他常用約束：<code>not null</code>（必填）、<code>unique</code>（不可重複）、<code>check</code>（自訂規則）。</p>
+    </div>
+    <div class="prose">
+      <div class="lab">
+        <div class="lab-title"><span class="live"></span>實驗台 A：誰適合當學生表的主鍵？</div>
+        <div class="controls" id="s2a">
+          <button class="btn ghost" data-v="name">姓名</button>
+          <button class="btn ghost" data-v="phone">手機號碼</button>
+          <button class="btn ghost" data-v="no">學號</button>
+          <button class="btn ghost" data-v="bday">生日</button>
+        </div>
+        <div class="result" id="s2a-res">點一個欄位看看。</div>
+      </div>
+      <div class="lab">
+        <div class="lab-title"><span class="live"></span>實驗台 B：新增一筆選課紀錄</div>
+        <p class="lab-hint">選擇 student_id 和 course_id，按下執行，看外鍵怎麼檢查。試試看 99 號學生，或重複選同一門課。</p>
+        <div class="controls">
+          <label class="field" for="s2-sid">student_id
+            <select id="s2-sid"><option value="1">1</option><option value="2" selected>2</option><option value="99">99</option></select>
+          </label>
+          <label class="field" for="s2-cid">course_id
+            <select id="s2-cid"><option value="1" selected>1</option><option value="2">2</option><option value="7">7</option></select>
+          </label>
+          <button class="btn" id="s2-run">執行 INSERT</button>
+        </div>
+        <div class="svgbox"><svg id="s2-svg" viewBox="0 0 460 230" role="img" aria-label="外鍵檢查"></svg></div>
+        <div class="tablebox"><table class="exist">
+          <caption>enrollments 裡已經有的選課紀錄</caption>
+          <thead><tr><th>student_id</th><th>course_id</th><th>代表的意思</th></tr></thead>
+          <tbody id="s2-exist"></tbody>
+        </table></div>
+        <div class="controls"><span class="lab-hint" id="s2-summary"></span><button class="btn ghost" id="s2-reset">還原成 3 筆範例資料</button></div>
+        <div class="result" id="s2-res"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 第 3 章 ========== -->
+<section class="chapter" data-ch="2" hidden>
+  <div class="ch-head">
+    <div class="level"><span class="chip l2">基礎</span>第 3 章</div>
+    <h2>三種關聯與正規化</h2>
+    <p class="lead">先判斷兩種東西是「幾對幾」，就知道外鍵該放哪裡。</p>
+  </div>
+  <div class="split">
+    <div class="prose">
+      <div class="tablebox"><table>
+        <thead><tr><th>關聯</th><th>例子</th><th>做法</th></tr></thead>
+        <tbody>
+          <tr><td>一對一</td><td>學生 ↔ 學生證</td><td>外鍵加上 <code>unique</code></td></tr>
+          <tr><td>一對多</td><td>系所 → 學生</td><td>外鍵放在「多」的那邊</td></tr>
+          <tr><td>多對多</td><td>學生 ↔ 課程</td><td>另建<b>中介表</b>，存兩個外鍵</td></tr>
+        </tbody>
+      </table></div>
+      <div class="analogy"><b>常見誤解：</b>在學生表放一格「已修課程：程式設計, 微積分」。這樣查不到「誰修了微積分」，也沒地方放每門課的成績。</div>
+      <h3>為什麼要正規化？</h3>
+      <p>正規化（Normalization）就是把資料拆成幾張表，讓<b>每件事實只存一次</b>。先看看把學生、課程、成績全部擠在同一張表會怎樣。點按鈕，看四種問題各出在哪裡：</p>
+      <div class="controls"><div class="seg" id="s3-anom"><button aria-pressed="true" data-v="dup">資料重複</button><button aria-pressed="false" data-v="update">更新異常</button><button aria-pressed="false" data-v="insert">新增異常</button><button aria-pressed="false" data-v="del">刪除異常</button></div></div>
+      <div class="tablebox"><table class="bigt" id="s3-big" aria-label="一張大表的選課資料"></table></div>
+      <div class="result" id="s3-big-res"></div>
+      <p>整理成一張表：</p>
+      <div class="tablebox"><table>
+        <thead><tr><th>問題</th><th>發生什麼事</th><th>後果</th></tr></thead>
+        <tbody>
+          <tr><td><b>資料重複</b><br>（冗餘）</td><td>王小明修 3 門課，他的學號、姓名、系所就要存 3 次；「微積分是 3 學分」也跟著每個修課的人存一次</td><td>浪費空間，而且是下面三種問題的根源</td></tr>
+          <tr><td><b>更新異常</b></td><td>王小明轉系，要改 3 列，只改了 2 列</td><td>同一個人同時屬於兩個系，沒人知道哪個才對</td></tr>
+          <tr><td><b>新增異常</b></td><td>新開「資料庫概論」，還沒有人選</td><td>沒有學號可以填，課程資料根本放不進去</td></tr>
+          <tr><td><b>刪除異常</b></td><td>「英文（2 學分）」只有林小華修，她退選後刪掉那一列</td><td>連「英文這門課存在、是 2 學分」這件事也一起消失</td></tr>
+        </tbody>
+      </table></div>
+      <div class="analogy"><b>正規化之後，每件事實都只有一個家：</b>轉系只改 <code>students</code> 的一格；開新課只在 <code>courses</code> 加一列；退選只刪 <code>enrollments</code> 的一列，學生和課程的資料都還在。資料庫也能用主鍵、外鍵幫你保證資料正確。</div>
+      <p class="note">代價是查詢時要用 JOIN 把表接回來（第 4 章）。大型系統有時會為了查詢速度故意「反正規化」，把少數欄位重複存放，但那是先學會規則之後才做的取捨。想親手試試更新異常與新增異常，可以回到第 1 章的實驗台。</p>
+      <h3>正規化的三個規則</h3>
+      <ol>
+        <li><b>一格只放一個值。</b>不要在一格裡寫好幾門課。</li>
+        <li><b>每個欄位都依賴整個主鍵。</b>選課紀錄表裡不該有課名，課名只由課程決定。</li>
+        <li><b>不要有間接決定的欄位。</b>學生表若有「系所」和「系主任」，系主任其實由系所決定，應另建系所表。</li>
+      </ol>
+    </div>
+    <div class="lab">
+      <div class="lab-title"><span class="live"></span>實驗台：切換關聯，看資料怎麼連</div>
+      <div class="controls">
+        <div class="seg" id="s3-mode">
+          <button aria-pressed="false" data-v="11">一對一</button>
+          <button aria-pressed="false" data-v="1n">一對多</button>
+          <button aria-pressed="true" data-v="nm">多對多</button>
+        </div>
+      </div>
+      <div class="svgbox"><svg id="s3-svg" viewBox="0 0 460 250" role="img" aria-label="關聯示意"></svg></div>
+      <div class="result" id="s3-res"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 第 4 章 ========== -->
+<section class="chapter" data-ch="3" hidden>
+  <div class="ch-head">
+    <div class="level"><span class="chip l2">基礎</span>第 4 章</div>
+    <h2>SQL：建表、查詢與 JOIN</h2>
+    <p class="lead">SQL 是跟資料庫說話的語言。這一章的建表程式碼，第 6 章會直接貼進 Supabase 用。</p>
+  </div>
+  <div class="split">
+    <div class="prose">
+      <div class="code"><div class="code-head"><span>SQL · 建立選課系統三張表</span><button class="copy">複製</button></div><pre><code><span class="c">-- 學生</span>
+create table public.students (
+  id bigint generated always as identity primary key,
+  student_no text not null unique,
+  name text not null,
+  department text
+);
+
+<span class="c">-- 課程</span>
+create table public.courses (
+  id bigint generated always as identity primary key,
+  code text not null unique,
+  title text not null,
+  credits integer not null check (credits &gt; 0)
+);
+
+<span class="c">-- 選課紀錄（多對多中介表）</span>
+create table public.enrollments (
+  id bigint generated always as identity primary key,
+  student_id bigint not null references public.students(id) on delete cascade,
+  course_id  bigint not null references public.courses(id)  on delete cascade,
+  score numeric check (score between 0 and 100),
+  unique (student_id, course_id)
+);
+
+insert into public.students (student_no, name, department) values
+  ('S001', '王小明', '資工系'), ('S002', '林小華', '數學系');
+insert into public.courses (code, title, credits) values
+  ('C101', '程式設計', 3), ('C102', '微積分', 3);
+insert into public.enrollments (student_id, course_id, score) values
+  (1, 1, 88), (1, 2, 75), (2, 2, 92);</code></pre></div>
+      <p class="note">範例資料的 1、2 是全新資料表的自動編號。重建過資料表的話，先 <code>select * from students;</code> 確認編號。</p>
+      <h3>交易（補充）</h3>
+      <p>轉帳的「扣款」和「入帳」要嘛都成功、要嘛都不做。這種不可拆開的一組動作叫<b>交易（Transaction）</b>，PostgreSQL 會幫你保證。</p>
+    </div>
+    <div class="lab">
+      <div class="lab-title"><span class="live"></span>實驗台：一步一步看 JOIN</div>
+      <div class="code"><div class="code-head"><span>SQL · JOIN</span><button class="copy">複製</button></div><pre><code>select s.name, c.title, e.score
+from public.enrollments e
+join public.students s on s.id = e.student_id
+join public.courses  c on c.id = e.course_id;</code></pre></div>
+      <div class="controls">
+        <button class="btn ghost" id="s4-prev" aria-label="上一步">◀ 上一步</button>
+        <input type="range" id="s4-range" min="0" max="3" value="0" aria-label="JOIN 步驟">
+        <button class="btn ghost" id="s4-next" aria-label="下一步">下一步 ▶</button>
+        <button class="btn" id="s4-play">自動播放</button>
+      </div>
+      <div class="svgbox"><svg id="s4-svg" viewBox="0 0 380 250" role="img" aria-label="JOIN 過程"></svg></div>
+      <p class="lab-hint" id="s4-step"></p>
+      <div class="tablebox"><table>
+        <thead><tr><th>name</th><th>title</th><th>score</th></tr></thead>
+        <tbody id="s4-out"></tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 第 5 章 ========== -->
+<section class="chapter" data-ch="4" hidden>
+  <div class="ch-head">
+    <div class="level"><span class="chip l3">實作</span>第 5 章</div>
+    <h2>Supabase 是什麼？</h2>
+    <p class="lead">一個建立在 PostgreSQL 上的雲端後端：它幫你準備好資料庫，並把每張表自動變成可以用網址呼叫的 API。</p>
+  </div>
+  <div class="lab">
+    <div class="lab-title"><span class="live"></span>架構圖：點任一個元件看說明</div>
+    <div class="svgbox wide"><svg id="s5-svg" viewBox="0 0 760 300" role="img" aria-label="Supabase 架構"></svg></div>
+    <div class="result" id="s5-res"></div>
+  </div>
+  <div class="split">
+    <div class="prose">
+      <h3>API 其實就是網址</h3>
+      <p>建好資料表、設好權限後，Supabase 已經幫每張表準備了網址。點下面網址的每一段看看它代表什麼。</p>
+      <div class="url" id="s5-url">
+        <button data-k="host">https://xxxx.supabase.co</button><button data-k="path">/rest/v1/</button><button data-k="table">courses</button><button data-k="q">?select=code,title</button><button data-k="f">&amp;credits=eq.3</button>
+      </div>
+      <div class="result" id="s5-url-res">點網址的任一段。</div>
+    </div>
+    <div class="prose">
+      <h3>建立專案三步驟</h3>
+      <ol>
+        <li>到 supabase.com 註冊並建立新專案，設定資料庫密碼，區域選東京或新加坡。</li>
+        <li>在專案設定的 API 金鑰頁面，記下 <b>Project URL</b>、<b>Publishable key</b>（<code>sb_publishable_</code> 開頭）、<b>Secret key</b>（<code>sb_secret_</code> 開頭）。</li>
+        <li>打開 <b>SQL Editor</b>，貼上第 4 章的建表 SQL 並執行。</li>
+      </ol>
+      <div class="analogy"><b>看到舊教學寫「anon key」和「service_role key」？</b>那是舊名稱，分別對應現在的 publishable key 和 secret key。官方預計 2026 年底淘汰舊版金鑰。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 第 6 章 ========== -->
+<section class="chapter" data-ch="5" hidden>
+  <div class="ch-head">
+    <div class="level"><span class="chip l3">實作</span>第 6 章</div>
+    <h2>兩道門：GRANT 與 RLS</h2>
+    <p class="lead">程式要拿到資料，得先後通過兩道門。這是初學者最常卡住的地方。</p>
+  </div>
+  <div class="split">
+    <div class="prose">
+      <div class="analogy"><b>學校門禁比喻：</b><br>GRANT 決定這個身分能不能進這棟大樓（能不能碰這張表）。<br>RLS（列層級安全）決定進大樓之後能進哪幾間教室（能看到哪幾列）。</div>
+      <p><b>重要：</b>自 2026 年 10 月 30 日起，在 <code>public</code> 新建的資料表<b>不會自動開放給 API</b>，一定要自己下 GRANT。</p>
+      <div class="tablebox"><table>
+        <thead><tr><th>金鑰</th><th>可放哪裡</th><th>資料庫角色</th><th>受 RLS 限制</th></tr></thead>
+        <tbody>
+          <tr><td>Publishable<br><code>sb_publishable_</code></td><td>網頁、App、公開程式碼</td><td>未登入 <code>anon</code><br>已登入 <code>authenticated</code></td><td>是</td></tr>
+          <tr><td>Secret<br><code>sb_secret_</code></td><td>只能在伺服器或後端腳本</td><td><code>service_role</code></td><td><b>否，會略過</b></td></tr>
+        </tbody>
+      </table></div>
+      <div class="analogy"><b>金鑰比喻：</b>publishable key 像大門的訪客證，誰都能拿；secret key 像總務處的萬用鑰匙，絕不能放在網頁或上傳到 GitHub。</div>
+      <div class="code"><div class="code-head"><span>SQL · 開門的完整設定</span><button class="copy">複製</button></div><pre><code><span class="c">-- 1) 開啟 RLS</span>
+alter table public.students    enable row level security;
+alter table public.courses     enable row level security;
+alter table public.enrollments enable row level security;
+
+<span class="c">-- 2) 讓前端（publishable key）能讀課程</span>
+grant select on public.courses to anon, authenticated;
+
+<span class="c">-- 3) 讓後端（secret key）能完整操作</span>
+grant select, insert, update, delete
+  on public.students, public.courses, public.enrollments
+  to service_role;
+
+<span class="c">-- 4) RLS 政策：任何人都能讀課程</span>
+create policy "課程目錄公開可讀"
+on public.courses for select
+to anon, authenticated
+using (true);</code></pre></div>
+      <p class="note">學生名單和成績是個資，所以不開放給 anon，只讓後端用 secret key 存取。</p>
+    </div>
+    <div class="lab">
+      <div class="lab-title"><span class="live"></span>實驗台：查詢 courses，會發生什麼事？</div>
+      <p class="lab-hint">預設狀態是「剛建好的新表」。依序打開開關，觀察結果怎麼變。</p>
+      <div class="controls">
+        <div class="seg" id="s6-key">
+          <button aria-pressed="true" data-v="anon">Publishable（未登入）</button>
+          <button aria-pressed="false" data-v="authenticated">Publishable（已登入）</button>
+          <button aria-pressed="false" data-v="service_role">Secret</button>
+        </div>
+      </div>
+      <div class="controls" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+        <label class="toggle" for="s6-g1"><input type="checkbox" id="s6-g1">GRANT 給 anon, authenticated</label>
+        <label class="toggle" for="s6-g2"><input type="checkbox" id="s6-g2">GRANT 給 service_role</label>
+        <label class="toggle" for="s6-rls"><input type="checkbox" id="s6-rls" checked>啟用 RLS</label>
+        <label class="toggle" for="s6-pol"><input type="checkbox" id="s6-pol">建立讀取 policy</label>
+      </div>
+      <button class="btn" id="s6-run">送出查詢 ▶</button>
+      <div class="svgbox wide"><svg id="s6-svg" viewBox="0 0 700 190" role="img" aria-label="兩道門"></svg></div>
+      <div class="result" id="s6-res"></div>
+      <div class="tablebox"><table>
+        <thead><tr><th>看到什麼</th><th>原因</th><th>解法</th></tr></thead>
+        <tbody>
+          <tr><td><code>42501 permission denied</code></td><td>沒有 GRANT</td><td>下 <code>grant ...</code></td></tr>
+          <tr><td>沒有錯誤，但回傳 <code>[]</code></td><td>RLS 開了但沒有 policy</td><td>建立 <code>create policy</code></td></tr>
+          <tr><td><code>23505 duplicate key</code></td><td>違反主鍵或 unique</td><td>換一個不重複的值</td></tr>
+          <tr><td><code>23503 foreign key</code></td><td>外鍵指向不存在的資料</td><td>先新增被參照的資料</td></tr>
+          <tr><td><code>Invalid API key</code></td><td>金鑰沒複製完整或專案不符</td><td>重新複製，檢查 <code>.env</code></td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">除錯口訣：先看是「錯誤」還是「空結果」。錯誤多半是 GRANT，空結果多半是 RLS。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 第 7 章 ========== -->
+<section class="chapter" data-ch="6" hidden>
+  <div class="ch-head">
+    <div class="level"><span class="chip l4">進階</span>第 7 章</div>
+    <h2>用程式呼叫 API</h2>
+    <p class="lead">組合一個查詢，右邊會即時產生 Python、JavaScript 或 curl 的程式碼，並顯示 API 會回傳什麼。</p>
+  </div>
+  <div class="split">
+    <div class="prose">
+      <h3>1. 準備 .env 檔</h3>
+      <div class="code"><div class="code-head"><span>.env（記得加進 .gitignore）</span><button class="copy">複製</button></div><pre><code>SUPABASE_URL=https://xxxx.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxxx
+SUPABASE_SECRET_KEY=sb_secret_xxxx</code></pre></div>
+      <h3>2. 安裝套件</h3>
+      <div class="code"><div class="code-head"><span>Terminal</span><button class="copy">複製</button></div><pre><code><span class="c"># Python</span>
+pip install supabase python-dotenv
+<span class="c"># JavaScript（Node.js 18 以上）</span>
+npm install @supabase/supabase-js dotenv</code></pre></div>
+      <h3>3. 後端管理：新增、修改、刪除</h3>
+      <p>寫入資料要用 secret key，只在自己的電腦或伺服器執行。</p>
+      <div class="lang-tabs seg" id="s7-admin-lang">
+        <button aria-pressed="true" data-v="py">Python</button>
+        <button aria-pressed="false" data-v="js">JavaScript</button>
+      </div>
+      <div class="code"><div class="code-head"><span id="s7-admin-label">Python · 後端 CRUD</span><button class="copy">複製</button></div><pre><code id="s7-admin"></code></pre></div>
+      <div class="analogy"><b>為什麼能寫 <code>enrollments(score, courses(title))</code>？</b>因為第 4 章設了外鍵，API 知道表和表怎麼接起來。</div>
+      <p class="note">supabase-js 出錯時不會丟出例外，錯誤放在 <code>error</code> 裡，每次都要檢查；supabase-py 則會直接拋出例外，可用 <code>try/except</code> 處理。</p>
+    </div>
+    <div class="lab">
+      <div class="lab-title"><span class="live"></span>查詢產生器（使用 publishable key）</div>
+      <div class="controls">
+        <span class="lab-hint">欄位</span>
+        <label class="toggle" for="s7-c-code"><input type="checkbox" id="s7-c-code" checked>code</label>
+        <label class="toggle" for="s7-c-title"><input type="checkbox" id="s7-c-title" checked>title</label>
+        <label class="toggle" for="s7-c-credits"><input type="checkbox" id="s7-c-credits">credits</label>
+      </div>
+      <div class="controls">
+        <label class="field" for="s7-filter">篩選
+          <select id="s7-filter">
+            <option value="none">不篩選</option>
+            <option value="eq3" selected>學分 = 3</option>
+            <option value="lt3">學分 &lt; 3</option>
+            <option value="like">課名含「程式」</option>
+          </select>
+        </label>
+        <label class="field" for="s7-order">排序
+          <select id="s7-order">
+            <option value="code">課號 小→大</option>
+            <option value="credits">學分 大→小</option>
+          </select>
+        </label>
+      </div>
+      <div class="svgbox"><svg id="s7-svg" viewBox="0 0 460 110" role="img" aria-label="請求與回應"></svg></div>
+      <div class="lang-tabs seg" id="s7-lang">
+        <button aria-pressed="true" data-v="py">Python</button>
+        <button aria-pressed="false" data-v="js">JavaScript</button>
+        <button aria-pressed="false" data-v="curl">curl</button>
+      </div>
+      <div class="code"><div class="code-head"><span id="s7-label">Python</span><button class="copy">複製</button></div><pre><code id="s7-code"></code></pre></div>
+      <div class="code"><div class="code-head"><span>回應（示範資料）</span><button class="copy">複製</button></div><pre><code id="s7-resp"></code></pre></div>
+      <p class="note">示範資料共 4 門課：程式設計、微積分、資料庫概論（3 學分），英文（2 學分）。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 第 8 章 ========== -->
+<section class="chapter" data-ch="7" hidden>
+  <div class="ch-head">
+    <div class="level"><span class="chip l4">總複習</span>第 8 章</div>
+    <h2>課堂練習</h2>
+    <p class="lead">點選答案會立刻看到對錯與說明。</p>
+  </div>
+  <div class="lab">
+    <div class="lab-title"><span class="live"></span>得分：<span class="counter" id="score">0 / 6</span></div>
+    <div class="quiz" id="quiz"></div>
+    <button class="btn ghost" id="quiz-reset">重新作答</button>
+  </div>
+</section>
+
+<div class="pager">
+  <button class="btn ghost" id="prev">◀ 上一章</button>
+  <button class="btn" id="next">下一章 ▶</button>
+</div>
+
+</div>
+</main>
+
+<script>
+(() => {
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/* ---------- 主題 ---------- */
+const root = document.documentElement;
+const THEMES = ["dopamine", "day", "night"];
+let chosen = "dopamine";
+try { const s = localStorage.getItem("sb-theme-v2"); if (THEMES.includes(s)) chosen = s; } catch (e) {}
+root.setAttribute("data-theme", chosen);
+function markTheme() {
+  // 檢視器若把 data-theme 改成 light/dark，改回目前選的主題（預設多巴胺）
+  if (!THEMES.includes(root.getAttribute("data-theme"))) { root.setAttribute("data-theme", chosen); return; }
+  const cur = root.getAttribute("data-theme");
+  $$(".theme-btn").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.set === cur)));
+}
+$$(".theme-btn").forEach(b => b.addEventListener("click", () => {
+  chosen = b.dataset.set;
+  root.setAttribute("data-theme", chosen);
+  try { localStorage.setItem("sb-theme-v2", chosen); } catch (e) {}
+  markTheme();
+}));
+const themeWatch = new MutationObserver(markTheme);
+themeWatch.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+markTheme();
+
+/* ---------- 章節 ---------- */
+const CH = [
+  { t: "為什麼需要資料庫", s: "為什麼" },
+  { t: "主鍵與外鍵", s: "主鍵外鍵" },
+  { t: "關聯與正規化", s: "關聯" },
+  { t: "SQL 與 JOIN", s: "SQL" },
+  { t: "Supabase 是什麼", s: "Supabase" },
+  { t: "GRANT 與 RLS", s: "兩道門" },
+  { t: "用程式呼叫 API", s: "API" },
+  { t: "課堂練習", s: "練習" }
+];
+let cur = 0;
+
+const tabs = $("#tabs");
+CH.forEach((c, i) => {
+  const b = document.createElement("button");
+  b.className = "tab"; b.setAttribute("role", "tab");
+  b.textContent = `${i + 1}. ${c.t}`;
+  b.addEventListener("click", () => go(i));
+  tabs.appendChild(b);
+});
+
+function show(i) {
+  cur = i;
+  $$(".chapter").forEach(sec => sec.hidden = +sec.dataset.ch !== i);
+  $$(".tab").forEach((b, k) => b.setAttribute("aria-selected", String(k === i)));
+  $("#prev").disabled = i === 0;
+  $("#next").disabled = i === CH.length - 1;
+}
+function go(i, scroll = true) {
+  if (i < 0 || i >= CH.length) return;
+  if (location.hash !== "#ch" + (i + 1)) location.hash = "ch" + (i + 1);
+  else show(i);
+  if (scroll) $("main").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function fromHash() {
+  const m = /^#ch([1-8])$/.exec(location.hash);
+  show(m ? +m[1] - 1 : 0);
+}
+addEventListener("hashchange", fromHash);
+$("#prev").addEventListener("click", () => go(cur - 1));
+$("#next").addEventListener("click", () => go(cur + 1));
+
+/* ---------- 共用：分段按鈕、複製 ---------- */
+function seg(el, cb) {
+  $$("button", el).forEach(b => b.addEventListener("click", () => {
+    $$("button", el).forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    cb(b.dataset.v);
+  }));
+  return () => $("button[aria-pressed=true]", el).dataset.v;
+}
+document.addEventListener("click", e => {
+  const btn = e.target.closest(".copy");
+  if (!btn) return;
+  const pre = btn.closest(".code").querySelector("pre");
+  const text = pre.textContent;
+  const done = () => { btn.textContent = "✅ 已複製！"; btn.classList.add("done"); setTimeout(() => { btn.textContent = "複製"; btn.classList.remove("done"); }, 1600); };
+  const fallback = () => {
+    const r = document.createRange(); r.selectNodeContents(pre);
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    btn.textContent = "已選取，請按 Ctrl+C";
+    setTimeout(() => { btn.textContent = "複製"; }, 2200);
+  };
+  try { navigator.clipboard.writeText(text).then(done, fallback); } catch (err) { fallback(); }
+});
+
+/* ---------- 畫表格 ---------- */
+function tbl(x, y, title, heads, rows, cw, o = {}) {
+  const rh = 26, ws = Array.isArray(cw) ? cw : heads.map(() => cw);
+  const xs = ws.reduce((a, w, k) => (a.push(k ? a[k - 1] + ws[k - 1] : x), a), []);
+  let s = `<text class="tbl-title" x="${x}" y="${y - 8}">${title}</text>`;
+  heads.forEach((h, c) => {
+    s += `<rect class="th" x="${xs[c]}" y="${y}" width="${ws[c]}" height="${rh}"/>`;
+    s += `<text class="tht" x="${xs[c] + ws[c] / 2}" y="${y + 17}">${h}</text>`;
+  });
+  rows.forEach((r, ri) => r.forEach((v, c) => {
+    const key = ri + "," + c, yy = y + rh * (ri + 1);
+    let cls = "td";
+    if (o.rowHi && o.rowHi.has(ri)) cls += " rowhi";
+    if (o.hi && o.hi.has(key)) cls += " cellhi";
+    if (o.bad && o.bad.has(key)) cls += " bad";
+    if (o.good && o.good.has(ri)) cls += " good";
+    s += `<rect class="${cls}" x="${xs[c]}" y="${yy}" width="${ws[c]}" height="${rh}"/>`;
+    s += `<text class="tdt" x="${xs[c] + ws[c] / 2}" y="${yy + 17}">${v}</text>`;
+    if (o.hi && o.hi.has(key)) s += `<rect class="blink" x="${xs[c] + 1.5}" y="${yy + 1.5}" width="${ws[c] - 3}" height="${rh - 3}" rx="3"/>`;
+    if (o.bad && o.bad.has(key)) s += `<rect class="blink err" x="${xs[c] + 1.5}" y="${yy + 1.5}" width="${ws[c] - 3}" height="${rh - 3}" rx="3"/>`;
+  }));
+  return s;
+}
+
+/* ---------- 第 1 章 ---------- */
+(() => {
+  const svg = $("#s1-svg"), res = $("#s1-res");
+  let mode = "big", ev = "transfer";
+  const getMode = seg($("#s1-mode"), v => { mode = v; draw(); });
+  const getEv = seg($("#s1-event"), v => { ev = v; draw(); });
+  function draw() {
+    let s = "", n = 0, msg = "", cls = "ok";
+    if (mode === "big") {
+      const rows = [
+        ["S001", "王小明", "資工系", "C101", "程式設計", "3"],
+        ["S001", "王小明", "資工系", "C102", "微積分", "3"],
+        ["S002", "林小華", "數學系", "C102", "微積分", "3"]
+      ];
+      const hi = new Set(), bad = new Set();
+      if (ev === "transfer") { rows[0][2] = rows[1][2] = "資管系"; hi.add("0,2"); hi.add("1,2"); }
+      if (ev === "credits") { rows[1][5] = rows[2][5] = "4"; hi.add("1,5"); hi.add("2,5"); }
+      if (ev === "newcourse") { rows.push(["？", "？", "？", "C103", "資料庫概論", "3"]); ["3,0", "3,1", "3,2"].forEach(k => bad.add(k)); }
+      s = tbl(14, 40, "enrollment_sheet（一張大表）", ["學號", "姓名", "系所", "課號", "課名", "學分"], rows, 72, { hi, bad });
+      n = hi.size;
+      if (ev === "newcourse") { cls = "err"; msg = `<strong class="err">放不進去：</strong>新課還沒人選，這一列的學號、姓名、系所要填什麼？只能留空或亂填。`; }
+      else { cls = "warn"; msg = `<strong class="warn">要改 ${n} 格。</strong>王小明修越多課，要改的格數越多；漏改一格，資料就互相矛盾。`; }
+    } else {
+      const st = [["S001", "王小明", "資工系"], ["S002", "林小華", "數學系"]];
+      const co = [["C101", "程式設計", "3"], ["C102", "微積分", "3"]];
+      const en = [["S001", "C101", "88"], ["S001", "C102", "75"], ["S002", "C102", "92"]];
+      const sh = new Set(), chi = new Set(), good = new Set();
+      if (ev === "transfer") { st[0][2] = "資管系"; sh.add("0,2"); n = 1; }
+      if (ev === "credits") { co[1][2] = "4"; chi.add("1,2"); n = 1; }
+      if (ev === "newcourse") { co.push(["C103", "資料庫概論", "3"]); good.add(2); n = 1; }
+      s += tbl(10, 34, "students", ["學號", "姓名", "系所"], st, 62, { hi: sh });
+      s += tbl(234, 34, "courses", ["課號", "課名", "學分"], co, [60, 92, 64], { hi: chi, good });
+      s += tbl(125, 170, "enrollments", ["學號", "課號", "分數"], en, 70);
+      const cb = 34 + 26 * (co.length + 1);
+      s += `<path class="flow" d="M100 112 C 100 140, 150 140, 160 162"/>`;
+      s += `<text class="small" x="72" y="148">學號 → 學生</text>`;
+      s += `<path class="flow alt" d="M330 ${cb} C 330 ${cb + 18}, 240 140, 230 162"/>`;
+      s += `<text class="small" x="320" y="${Math.min(cb + 26, 160)}">課號 → 課程</text>`;
+      if (ev === "newcourse") msg = `<strong class="ok">只要在 courses 新增 1 列。</strong>沒人選也沒關係，選課紀錄等有人選了再加。`;
+      else msg = `<strong class="ok">只要改 1 格。</strong>其他表用編號指過來，自動就是新的資料。`;
+    }
+    svg.innerHTML = s;
+    res.className = "result fade " + cls;
+    res.innerHTML = msg;
+  }
+  draw();
+})();
+
+/* ---------- 第 2 章 A ---------- */
+(() => {
+  const info = {
+    name: ["err", "姓名不適合", "全校可能有好幾個「王小明」，會重複。"],
+    phone: ["err", "手機號碼不適合", "學生會換號碼，而主鍵最好永遠不變；也可能有人沒有手機。"],
+    no: ["ok", "答對了：學號", "學號唯一、必定存在、入學後就不會改，三個條件都符合。"],
+    bday: ["err", "生日不適合", "同一天生日的人很多，一定會重複。"]
+  };
+  $$("#s2a button").forEach(b => b.addEventListener("click", () => {
+    const [c, h, t] = info[b.dataset.v];
+    const r = $("#s2a-res");
+    r.className = "result fade " + c;
+    r.innerHTML = `<strong class="${c}">${h}。</strong>${t}`;
+  }));
+})();
+
+/* ---------- 第 2 章 B ---------- */
+(() => {
+  const svg = $("#s2-svg"), res = $("#s2-res");
+  const students = { 1: "王小明", 2: "林小華" }, courses = { 1: "程式設計", 2: "微積分" };
+  const SEED = [[1, 1], [1, 2], [2, 2]];
+  let existing = SEED.map(r => r.slice());
+  function renderExist(dupIdx, newIdx) {
+    $("#s2-exist").innerHTML = existing.map(([a, b], i) =>
+      `<tr class="${i === dupIdx ? "dup" : i === newIdx ? "new" : ""}"><td class="mono">${a}</td><td class="mono">${b}</td><td>${students[a]} 選了 ${courses[b]}${i === dupIdx ? "　← 已經存在" : i === newIdx ? "　← 剛新增" : ""}</td></tr>`).join("");
+    $("#s2-summary").textContent = Object.keys(students).map(id => {
+      const list = existing.filter(([a]) => a === +id).map(([, b]) => courses[b]);
+      return `${students[id]}：${list.length ? list.join("、") : "尚未選課"}`;
+    }).join("　｜　");
+  }
+  function draw(run) {
+    const sid = +$("#s2-sid").value, cid = +$("#s2-cid").value;
+    const sOk = sid in students, cOk = cid in courses;
+    const dupIdx = sOk && cOk ? existing.findIndex(([a, b]) => a === sid && b === cid) : -1;
+    const dup = dupIdx >= 0;
+    let s = "";
+    const sRow = sOk ? (sid - 1) : -1, cRow = cOk ? (cid - 1) : -1;
+    s += tbl(10, 50, "students", ["id", "name"], [["1", "王小明"], ["2", "林小華"]], [40, 74], { rowHi: run && sOk ? new Set([sRow]) : null });
+    s += tbl(332, 50, "courses", ["id", "title"], [["1", "程式設計"], ["2", "微積分"]], [40, 78], { rowHi: run && cOk ? new Set([cRow]) : null });
+    const bad = new Set();
+    if (run && !sOk) bad.add("0,0");
+    if (run && !cOk) bad.add("0,1");
+    s += tbl(164, 120, "enrollments（新的一列）", ["student_id", "course_id"], [[sid, cid]], [72, 72], { bad, good: run && sOk && cOk && !dup ? new Set([0]) : null });
+    if (run) {
+      const ey = 159;
+      if (sOk) s += `<path class="flow ok" d="M164 ${ey} C 140 ${ey}, 150 ${89 + 26 * sRow}, 124 ${89 + 26 * sRow}"/>`;
+      else {
+        s += `<path class="flow err" d="M164 ${ey} C 120 ${ey}, 110 190, 80 190"/>`;
+        s += `<rect class="td bad" x="10" y="178" width="70" height="26" rx="4" stroke-dasharray="4 3"/><text class="tdt" x="45" y="195">id = ${sid} ?</text>`;
+        s += `<circle class="blink err pulse" cx="45" cy="191" r="16"/>`;
+      }
+      if (cOk) s += `<path class="flow ok" d="M308 ${ey} C 320 ${ey}, 310 ${89 + 26 * cRow}, 332 ${89 + 26 * cRow}"/>`;
+      else {
+        s += `<path class="flow err" d="M308 ${ey} C 340 ${ey}, 350 190, 380 190"/>`;
+        s += `<rect class="td bad" x="380" y="178" width="70" height="26" rx="4" stroke-dasharray="4 3"/><text class="tdt" x="415" y="195">id = ${cid} ?</text>`;
+        s += `<circle class="blink err pulse" cx="415" cy="191" r="16"/>`;
+      }
+    } else {
+      s += `<text class="small" x="230" y="210" text-anchor="middle">按下「執行 INSERT」開始檢查</text>`;
+    }
+    svg.innerHTML = s;
+    const sql = `insert into enrollments (student_id, course_id) values (${sid}, ${cid});`;
+    if (!run) { renderExist(-1, -1); res.className = "result"; res.innerHTML = `<code>${sql}</code>`; return; }
+    res.className = "result fade " + (sOk && cOk && !dup ? "ok" : "err");
+    if (!sOk || !cOk) {
+      renderExist(-1, -1);
+      res.innerHTML = `<code>${sql}</code><br><strong class="err">ERROR 23503：違反外鍵約束。</strong>${!sOk ? `學生表裡沒有 id = ${sid}` : `課程表裡沒有 id = ${cid}`}，資料庫拒絕寫入。這不是壞事，是外鍵在保護資料。`;
+    } else if (dup) {
+      renderExist(dupIdx, -1);
+      res.innerHTML = `<code>${sql}</code><br><strong class="err">ERROR 23505：違反 unique 約束。</strong>${students[sid]}已經選過${courses[cid]}了（下方表格標紅的那一列）。建表時的 <code>unique (student_id, course_id)</code> 擋下了重複選課。`;
+    } else {
+      existing.push([sid, cid]);
+      renderExist(-1, existing.length - 1);
+      res.innerHTML = `<code>${sql}</code><br><strong class="ok">INSERT 成功。</strong>${students[sid]}選修了${courses[cid]}，兩個外鍵都找到對應的資料。新的一列已加進下方表格，再按一次「執行」就會撞到 unique。`;
+    }
+  }
+  $("#s2-run").addEventListener("click", () => draw(true));
+  $("#s2-reset").addEventListener("click", () => { existing = SEED.map(r => r.slice()); draw(false); });
+  $("#s2-sid").addEventListener("change", () => draw(false));
+  $("#s2-cid").addEventListener("change", () => draw(false));
+  draw(false);
+})();
+
+/* ---------- 第 3 章 ---------- */
+(() => {
+  const svg = $("#s3-svg"), res = $("#s3-res");
+  const L = 80, R = 380, M = 230;
+  function dots(x, labels, y0, gap, cls) {
+    return labels.map((t, i) => {
+      const y = y0 + i * gap;
+      return `<circle cx="${x}" cy="${y}" r="7" fill="var(--${cls})" stroke="var(--bg-card)" stroke-width="2"/>` +
+        `<text class="tdt" x="${x + (x < M ? -14 : x > M ? 14 : 0)}" y="${y + (x === M ? -12 : 4)}" text-anchor="${x < M ? "end" : x > M ? "start" : "middle"}">${t}</text>`;
+    }).join("");
+  }
+  function head(x, t, card) {
+    return `<text class="lbl" x="${x}" y="30" text-anchor="middle">${t}</text><text class="small" x="${x}" y="46" text-anchor="middle">${card}</text>`;
+  }
+  const P = (x1, y1, x2, y2, c = "") => `<path class="flow ${c}" d="M${x1} ${y1} C ${(x1 + x2) / 2} ${y1}, ${(x1 + x2) / 2} ${y2}, ${x2} ${y2}"/>`;
+  function draw(m) {
+    let s = "", msg = "";
+    if (m === "11") {
+      s += head(L, "學生", "1") + head(R, "學生證", "1");
+      const ys = [80, 130, 180];
+      ys.forEach(y => s += P(L + 8, y, R - 8, y));
+      s += dots(L, ["王小明", "林小華", "陳小美"], 80, 50, "accent-primary") + dots(R, ["卡 A01", "卡 A02", "卡 A03"], 80, 50, "accent-secondary");
+      msg = `<strong class="ok">一對一：</strong>每位學生剛好一張學生證。在學生證表放 <code>student_id</code> 外鍵，並加上 <code>unique</code>，確保一個學生不會有兩張。`;
+    } else if (m === "1n") {
+      s += head(L, "系所", "1") + head(R, "學生", "N（多）");
+      const dep = [[95, [70, 115, 160]], [190, [205]]];
+      dep.forEach(([dy, ss]) => ss.forEach(y => s += P(L + 8, dy, R - 8, y)));
+      s += dots(L, ["資工系"], 95, 0, "accent-primary") + dots(L, ["數學系"], 190, 0, "accent-primary");
+      s += dots(R, ["王小明", "陳小美", "張大同", "林小華"], 70, 45, "accent-secondary");
+      msg = `<strong class="ok">一對多：</strong>一個系有很多學生，一位學生只屬於一個系。外鍵放在「多」的那邊：學生表加上 <code>department_id</code>。`;
+    } else {
+      s += head(L, "學生", "N") + head(M, "選課紀錄", "中介表") + head(R, "課程", "M");
+      const st = [80, 140, 200], co = [80, 140, 200];
+      const pairs = [[0, 0], [0, 1], [1, 1], [2, 0], [2, 2]];
+      pairs.forEach(([a, b], k) => {
+        const y = 72 + k * 34;
+        s += P(L + 8, st[a], M - 8, y) + P(M + 8, y, R - 8, co[b], "alt");
+      });
+      pairs.forEach((p, k) => s += `<circle cx="${M}" cy="${72 + k * 34}" r="6" fill="var(--accent-warn)" stroke="var(--bg-card)" stroke-width="2"/>`);
+      s += dots(L, ["王小明", "林小華", "陳小美"], 80, 60, "accent-primary") + dots(R, ["程式設計", "微積分", "英文"], 80, 60, "accent-secondary");
+      msg = `<strong class="ok">多對多：</strong>一個學生修很多課，一門課有很多學生。中間的每個黃點是 <code>enrollments</code> 的一列，存著一個 <code>student_id</code> 和一個 <code>course_id</code>，還能順便存成績。`;
+    }
+    svg.innerHTML = s;
+    res.className = "result fade ok";
+    res.innerHTML = msg;
+  }
+  seg($("#s3-mode"), draw);
+  draw("nm");
+})();
+
+/* ---------- 第 3 章 一張大表的四種問題 ---------- */
+(() => {
+  const H = ["學號", "姓名", "系所", "課號", "課名", "學分", "成績"];
+  const BASE = [
+    ["S001", "王小明", "資工系", "C101", "程式設計", "3", "88"],
+    ["S001", "王小明", "資工系", "C102", "微積分", "3", "75"],
+    ["S001", "王小明", "資工系", "C105", "物理", "3", "80"],
+    ["S002", "林小華", "數學系", "C102", "微積分", "3", "92"],
+    ["S002", "林小華", "數學系", "C104", "英文", "2", "85"]
+  ];
+  const MSG = {
+    dup: `<strong class="warn">資料重複：</strong>王小明修 3 門課，學號、姓名、系所就存了 3 次（黃色）。「微積分是 3 學分」也跟著每個修課的人各存一次。`,
+    update: `<strong class="err">更新異常：</strong>王小明轉到資管系，改了前兩列（綠色），第三列漏改（紅色）。現在表裡的王小明同時屬於兩個系，沒人知道哪個才對。`,
+    insert: `<strong class="err">新增異常：</strong>新開的「資料庫概論」還沒人選，這一列的學號、姓名、系所要填什麼？學號是用來辨識每一列的欄位，不能空白，這門課就放不進去。`,
+    del: `<strong class="err">刪除異常：</strong>英文只有林小華修。她退選後刪掉這一列，整張表就再也找不到「英文是 2 學分」這件事，課程資料跟著消失了。`
+  };
+  function draw(m) {
+    const rows = BASE.map(r => r.slice());
+    const cls = rows.map(r => r.map(() => ""));
+    const trc = rows.map(() => "");
+    if (m === "dup") {
+      [0, 1, 2].forEach(i => [0, 1, 2].forEach(c => cls[i][c] = "rep"));
+      [1, 3].forEach(i => [3, 4, 5].forEach(c => cls[i][c] = "rep"));
+    }
+    if (m === "update") { rows[0][2] = rows[1][2] = "資管系"; cls[0][2] = cls[1][2] = "chg"; cls[2][2] = "bad"; }
+    if (m === "insert") { rows.push(["？", "？", "？", "C103", "資料庫概論", "3", "—"]); cls.push(["bad", "bad", "bad", "chg", "chg", "chg", ""]); trc.push(""); }
+    if (m === "del") trc[4] = "del";
+    $("#s3-big").innerHTML = `<thead><tr>${H.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>` +
+      rows.map((r, i) => `<tr class="${trc[i]}">${r.map((v, c) => `<td class="${cls[i][c]}">${v}</td>`).join("")}</tr>`).join("") + `</tbody>`;
+    const res = $("#s3-big-res");
+    res.className = "result fade " + (m === "dup" ? "warn" : "err");
+    res.innerHTML = MSG[m];
+  }
+  seg($("#s3-anom"), draw);
+  draw("dup");
+})();
+
+/* ---------- 第 4 章 JOIN ---------- */
+(() => {
+  const svg = $("#s4-svg"), out = $("#s4-out"), stepEl = $("#s4-step"), range = $("#s4-range");
+  const en = [[1, 1, 88], [1, 2, 75], [2, 2, 92]];
+  const st = { 1: "王小明", 2: "林小華" }, co = { 1: "程式設計", 2: "微積分" };
+  let k = 0, timer = null;
+  function draw() {
+    const row = k - 1;
+    let s = tbl(8, 36, "enrollments e", ["student_id", "course_id", "score"], en, [64, 62, 48], { rowHi: row >= 0 ? new Set([row]) : null });
+    const sr = row >= 0 ? en[row][0] - 1 : -1, cr = row >= 0 ? en[row][1] - 1 : -1;
+    s += tbl(240, 36, "students s", ["id", "name"], [["1", "王小明"], ["2", "林小華"]], [40, 92], { hi: sr >= 0 ? new Set([sr + ",1"]) : null });
+    s += tbl(240, 156, "courses c", ["id", "title"], [["1", "程式設計"], ["2", "微積分"]], [40, 92], { hi: cr >= 0 ? new Set([cr + ",1"]) : null });
+    if (row >= 0) {
+      const y = 36 + 26 * (row + 1) + 13;
+      s += `<path class="flow" d="M182 ${y} C 215 ${y}, 210 ${75 + 26 * sr}, 240 ${75 + 26 * sr}"/>`;
+      s += `<path class="flow alt" d="M182 ${y} C 215 ${y}, 205 ${195 + 26 * cr}, 240 ${195 + 26 * cr}"/>`;
+      s += `<circle class="pulse" cx="182" cy="${y}" r="7" fill="var(--accent-warn)"/>`;
+    }
+    svg.innerHTML = s;
+    out.innerHTML = en.slice(0, k).map(([a, b, c], i) => `<tr class="${i === row ? "fade" : ""}"><td>${st[a]}</td><td>${co[b]}</td><td>${c}</td></tr>`).join("") ||
+      `<tr><td colspan="3" class="note">結果還是空的，按「下一步」開始。</td></tr>`;
+    stepEl.textContent = k === 0
+      ? "第 0 步：資料庫準備從 enrollments 一列一列讀起。"
+      : `第 ${k} 步：讀到 student_id = ${en[row][0]}、course_id = ${en[row][1]}，到 students 查到「${st[en[row][0]]}」，到 courses 查到「${co[en[row][1]]}」，拼成一列結果。`;
+    range.value = k;
+    $("#s4-prev").disabled = k === 0;
+    $("#s4-next").disabled = k === 3;
+  }
+  const set = v => { k = Math.max(0, Math.min(3, v)); draw(); };
+  $("#s4-prev").addEventListener("click", () => set(k - 1));
+  $("#s4-next").addEventListener("click", () => set(k + 1));
+  range.addEventListener("input", () => set(+range.value));
+  $("#s4-play").addEventListener("click", () => {
+    clearInterval(timer); set(0);
+    timer = setInterval(() => { if (k >= 3) { clearInterval(timer); return; } set(k + 1); }, 1300);
+  });
+  draw();
+})();
+
+/* ---------- 第 5 章 架構 ---------- */
+(() => {
+  const svg = $("#s5-svg"), res = $("#s5-res");
+  const N = {
+    web: [20, 40, 170, 64, "網頁 / App", "publishable key", "前端程式拿 publishable key 呼叫 API。這把金鑰可以公開，因為真正的保護由 RLS 負責。"],
+    py: [20, 190, 170, 64, "Python 後端腳本", "secret key", "在自己電腦或伺服器執行的程式，可以用 secret key 做新增、修改、刪除等管理工作。secret key 會略過 RLS，所以不能放到前端。"],
+    api: [290, 115, 180, 70, "Data API", "PostgREST · /rest/v1", "Supabase 依照你的資料表自動產生 REST API。你不用寫後端程式，就能用網址讀寫資料。這是本講義的主角。"],
+    pg: [570, 115, 170, 70, "PostgreSQL", "資料表 · GRANT · RLS", "真正存資料的地方。GRANT 決定角色能不能碰這張表，RLS 決定能看到哪幾列。"],
+    auth: [290, 18, 180, 50, "Auth", "使用者註冊與登入", "處理註冊與登入。使用者登入後，查詢時的角色會從 anon 變成 authenticated，RLS 也能用 auth.uid() 判斷「這是誰的資料」。"],
+    edge: [290, 232, 85, 50, "Edge Functions", "自訂邏輯", "用 TypeScript 寫的伺服器端函式，適合寄信、串接金流或 AI 服務等自動 API 做不到的事。"],
+    more: [385, 232, 85, 50, "Storage", "Realtime", "Storage 存放圖片與檔案；Realtime 在資料變動時即時通知前端。大一入門先知道有這些功能即可。"]
+  };
+  let on = "api";
+  function draw() {
+    let s = "";
+    s += `<path class="flow" d="M190 72 C 240 72, 240 140, 290 140"/>`;
+    s += `<path class="flow alt" d="M190 222 C 240 222, 240 160, 290 160"/>`;
+    s += `<path class="flow" d="M470 142 L 570 142"/><path class="flow alt" d="M570 158 L 470 158"/>`;
+    s += `<path class="flow muted" d="M380 68 L 380 115"/><path class="flow muted" d="M332 185 L 332 232"/><path class="flow muted" d="M428 185 L 428 232"/>`;
+    s += `<text class="small" x="520" y="134" text-anchor="middle">SQL</text><text class="small" x="520" y="176" text-anchor="middle">資料</text>`;
+    s += `<text class="small" x="240" y="96" text-anchor="middle">HTTP</text>`;
+    s += `<circle class="pulse" cx="380" cy="150" r="40" fill="none" stroke="var(--accent-primary)" stroke-width="2"/>`;
+    for (const [k, [x, y, w, h, t1, t2]] of Object.entries(N)) {
+      const big = h >= 64;
+      s += `<g class="node${k === on ? " on" : ""}" data-k="${k}" tabindex="0" role="button" aria-label="${t1}">`;
+      s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10"${k === on ? ' class="glow"' : ""}/>`;
+      s += `<text class="lbl" x="${x + w / 2}" y="${y + (big ? 30 : 22)}" text-anchor="middle" style="font-size:${big ? 15 : 12}px">${t1}</text>`;
+      s += `<text class="small" x="${x + w / 2}" y="${y + (big ? 50 : 38)}" text-anchor="middle">${t2}</text>`;
+      s += `</g>`;
+    }
+    svg.innerHTML = s;
+    $$(".node", svg).forEach(g => {
+      const act = () => { on = g.dataset.k; draw(); };
+      g.addEventListener("click", act);
+      g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); } });
+    });
+    const n = N[on];
+    res.className = "result fade";
+    res.innerHTML = `<strong>${n[4]}：</strong>${n[6]}`;
+  }
+  draw();
+
+  const U = {
+    host: "專案網址：每個 Supabase 專案都有自己的網址，在專案設定裡可以找到。",
+    path: "固定路徑：/rest/v1/ 代表「Data API 第 1 版」，所有資料表都在這底下。",
+    table: "資料表名稱：網址最後一段就是你要讀的表。換成 students 就是讀學生表（前提是有權限）。",
+    q: "select：要取回哪些欄位，用逗號隔開。寫 select=* 代表全部欄位。",
+    f: "篩選條件：credits=eq.3 表示「學分等於 3」。其他運算子有 gt（大於）、lt（小於）、like、in.(1,2)。"
+  };
+  $$("#s5-url button").forEach(b => b.addEventListener("click", () => {
+    $$("#s5-url button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    const r = $("#s5-url-res");
+    r.className = "result fade";
+    r.textContent = U[b.dataset.k];
+  }));
+})();
+
+/* ---------- 第 6 章 兩道門 ---------- */
+(() => {
+  const svg = $("#s6-svg"), res = $("#s6-res");
+  let role = "anon", anim = null;
+  seg($("#s6-key"), v => { role = v; draw(null); });
+  ["#s6-g1", "#s6-g2", "#s6-rls", "#s6-pol"].forEach(id => $(id).addEventListener("change", () => draw(null)));
+  const G1X = 250, G2X = 430;
+  function evaluate() {
+    const g1 = $("#s6-g1").checked, g2 = $("#s6-g2").checked, rls = $("#s6-rls").checked, pol = $("#s6-pol").checked;
+    const svc = role === "service_role";
+    const granted = svc ? g2 : g1;
+    if (!granted) return { stop: G1X, gate1: "fail", gate2: "idle", kind: "err" };
+    if (svc) return { stop: 620, gate1: "pass", gate2: "bypass", kind: "ok" };
+    if (!rls) return { stop: 620, gate1: "pass", gate2: "off", kind: "warn" };
+    if (!pol) return { stop: G2X, gate1: "pass", gate2: "fail", kind: "empty" };
+    return { stop: 620, gate1: "pass", gate2: "pass", kind: "ok" };
+  }
+  function gate(x, label, sub, state) {
+    const col = { pass: "var(--ok)", fail: "var(--err)", bypass: "var(--accent-warn)", off: "var(--accent-warn)", idle: "var(--border-color)" }[state];
+    let s = `<rect x="${x - 26}" y="46" width="10" height="90" rx="3" fill="${col}"/><rect x="${x + 16}" y="46" width="10" height="90" rx="3" fill="${col}"/>`;
+    s += state === "fail"
+      ? `<rect x="${x - 16}" y="84" width="32" height="12" rx="3" fill="${col}"/><circle class="pulse" cx="${x}" cy="90" r="18" fill="none" stroke="${col}" stroke-width="2"/>`
+      : `<rect x="${x - 16}" y="46" width="32" height="6" rx="2" fill="${col}" opacity=".5"/>`;
+    s += `<text class="lbl" x="${x}" y="30" text-anchor="middle">${label}</text>`;
+    const st = { pass: "通過", fail: "擋下", bypass: "略過 RLS", off: "未啟用", idle: "—" }[state];
+    s += `<text class="small" x="${x}" y="158" text-anchor="middle">${sub}</text>`;
+    s += `<text x="${x}" y="176" text-anchor="middle" style="font-size:12px;font-weight:700;fill:${col}">${state === "idle" ? "" : st}</text>`;
+    return s;
+  }
+  function draw(px, done = false) {
+    const r = px == null ? null : evaluate();
+    const g1s = r && done ? r.gate1 : "idle", g2s = r && done ? r.gate2 : "idle";
+    let s = "";
+    s += `<rect x="10" y="62" width="110" height="58" rx="10" fill="var(--bg-card)" stroke="var(--accent-primary)" stroke-width="2"/>`;
+    s += `<text class="lbl" x="65" y="88" text-anchor="middle">你的程式</text><text class="small" x="65" y="106" text-anchor="middle">角色：${role}</text>`;
+    s += `<path class="flow${r && r.kind === "err" ? " muted" : ""}" d="M120 91 L 590 91"/>`;
+    s += gate(G1X, "第一道門", "GRANT", g1s) + gate(G2X, "第二道門", "RLS policy", g2s);
+    s += `<rect x="590" y="56" width="100" height="70" rx="10" fill="var(--bg-card)" stroke="var(--accent-secondary)" stroke-width="2"/>`;
+    s += `<text class="lbl" x="640" y="84" text-anchor="middle">courses</text><text class="small" x="640" y="104" text-anchor="middle">3 列資料</text>`;
+    if (px != null) s += `<circle cx="${px}" cy="91" r="9" fill="var(--accent-warn)" stroke="var(--bg-card)" stroke-width="2" class="breathe"/>`;
+    svg.innerHTML = s;
+    if (!r) { res.className = "result"; res.innerHTML = `目前角色：<code>${role}</code>。調整開關後按「送出查詢」。`; return; }
+    if (!done) return;
+    const data = `[{"code":"C101","title":"程式設計"},{"code":"C102","title":"微積分"},{"code":"C103","title":"資料庫概論"}]`;
+    const M = {
+      err: `<strong class="err">錯誤 42501：permission denied for table courses</strong><br>${role} 沒有這張表的 GRANT，在第一道門就被擋下。解法：${role === "service_role" ? "<code>grant select on public.courses to service_role;</code>" : "<code>grant select on public.courses to anon, authenticated;</code>"}`,
+      empty: `<strong class="warn">沒有錯誤，但回傳 <code>[]</code>（空陣列）</strong><br>通過了 GRANT，但 RLS 已啟用卻沒有任何 policy 允許讀取，所以一列都看不到。解法：建立 <code>create policy ... for select ... using (true);</code>`,
+      warn: `<strong class="warn">拿到資料了，但很危險</strong><br><code>${data}</code><br>RLS 沒開，任何拿到 publishable key 的人都能讀整張表。對前端開放的表，都應該啟用 RLS。`,
+      ok: role === "service_role"
+        ? `<strong class="ok">拿到資料</strong>（secret key 略過 RLS）<br><code>${data}</code><br>後端腳本可以這樣用，但這把金鑰絕對不能出現在網頁裡。`
+        : `<strong class="ok">兩道門都通過，拿到資料</strong><br><code>${data}</code>`
+    };
+    res.className = "result fade " + (r.kind === "empty" ? "warn" : r.kind);
+    res.innerHTML = M[r.kind];
+  }
+  $("#s6-run").addEventListener("click", () => {
+    cancelAnimationFrame(anim);
+    const r = evaluate(), stop = r.stop === 620 ? 590 : r.stop - 30;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) { draw(stop, true); return; }
+    let x = 130;
+    const step = () => {
+      x += 6;
+      if (x >= stop) { draw(stop, true); return; }
+      draw(x); anim = requestAnimationFrame(step);
+    };
+    step();
+  });
+  draw(null);
+})();
+
+/* ---------- 第 7 章 查詢產生器 ---------- */
+(() => {
+  const DATA = [
+    { id: 1, code: "C101", title: "程式設計", credits: 3 },
+    { id: 2, code: "C102", title: "微積分", credits: 3 },
+    { id: 3, code: "C103", title: "資料庫概論", credits: 3 },
+    { id: 4, code: "C104", title: "英文", credits: 2 }
+  ];
+  let lang = "py";
+  const getLang = seg($("#s7-lang"), v => { lang = v; render(); });
+  ["#s7-c-code", "#s7-c-title", "#s7-c-credits", "#s7-filter", "#s7-order"].forEach(id => $(id).addEventListener("change", render));
+  const F = {
+    none: null,
+    eq3: { py: `.eq("credits", 3)`, js: `.eq('credits', 3)`, q: "credits=eq.3", f: r => r.credits === 3 },
+    lt3: { py: `.lt("credits", 3)`, js: `.lt('credits', 3)`, q: "credits=lt.3", f: r => r.credits < 3 },
+    like: { py: `.like("title", "%程式%")`, js: `.like('title', '%程式%')`, q: "title=like.*程式*", f: r => r.title.includes("程式") }
+  };
+  function render() {
+    let cols = ["code", "title", "credits"].filter(c => $("#s7-c-" + c).checked);
+    if (!cols.length) { $("#s7-c-code").checked = true; cols = ["code"]; }
+    const sel = cols.join(", "), selQ = cols.join(",");
+    const f = F[$("#s7-filter").value];
+    const ord = $("#s7-order").value;
+    const ordPy = ord === "code" ? `.order("code")` : `.order("credits", desc=True)`;
+    const ordJs = ord === "code" ? `.order('code')` : `.order('credits', { ascending: false })`;
+    const ordQ = ord === "code" ? "order=code.asc" : "order=credits.desc";
+    let code = "";
+    if (lang === "py") {
+      code = `<span class="c"># pip install supabase python-dotenv</span>
+import os
+from dotenv import load_dotenv
+from supabase import create_client
+
+load_dotenv()
+supabase = create_client(
+    os.environ["SUPABASE_URL"],
+    os.environ["SUPABASE_PUBLISHABLE_KEY"],
+)
+
+res = (
+    supabase.table("courses")
+    .select("${sel}")${f ? "\n    " + esc(f.py) : ""}
+    ${ordPy}
+    .execute()
+)
+print(res.data)`;
+    } else if (lang === "js") {
+      code = `<span class="c">// 存成 app.mjs，執行 node app.mjs</span>
+import 'dotenv/config'
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_PUBLISHABLE_KEY
+)
+
+const { data, error } = await supabase
+  .from('courses')
+  .select('${sel}')${f ? "\n  " + esc(f.js) : ""}
+  ${esc(ordJs)}
+
+if (error) console.error('查詢失敗：', error.message)
+else console.log(data)`;
+    } else {
+      const qs = [`select=${selQ}`, f ? f.q : null, ordQ].filter(Boolean).join("&amp;");
+      code = `<span class="c"># 把 xxxx 換成你的專案與金鑰</span>
+curl "https://xxxx.supabase.co/rest/v1/courses?${qs}" \\
+  -H "apikey: sb_publishable_xxxx"`;
+    }
+    $("#s7-code").innerHTML = code;
+    $("#s7-label").textContent = { py: "Python · supabase-py", js: "JavaScript · supabase-js", curl: "curl · 直接呼叫 HTTP" }[lang];
+    let rows = DATA.filter(r => !f || f.f(r));
+    rows = rows.slice().sort((a, b) => ord === "code" ? a.code.localeCompare(b.code) : b.credits - a.credits || a.code.localeCompare(b.code));
+    const out = rows.map(r => Object.fromEntries(cols.map(c => [c, r[c]])));
+    $("#s7-resp").textContent = JSON.stringify(out, null, 2);
+    // 請求示意
+    const svg = $("#s7-svg");
+    const qShort = `/rest/v1/courses?select=${selQ}${f ? "&" + f.q : ""}`;
+    svg.innerHTML =
+      `<rect x="8" y="24" width="96" height="56" rx="10" fill="var(--bg-card)" stroke="var(--accent-primary)" stroke-width="2"/>` +
+      `<text class="lbl" x="56" y="50" text-anchor="middle">${{ py: "Python", js: "Node.js", curl: "curl" }[lang]}</text>` +
+      `<text class="small" x="56" y="68" text-anchor="middle">publishable</text>` +
+      `<rect x="356" y="24" width="96" height="56" rx="10" fill="var(--bg-card)" stroke="var(--accent-secondary)" stroke-width="2"/>` +
+      `<text class="lbl" x="404" y="50" text-anchor="middle">Supabase</text><text class="small" x="404" y="68" text-anchor="middle">Data API</text>` +
+      `<path class="flow" d="M104 42 L 356 42"/><path class="flow alt" d="M356 64 L 104 64"/>` +
+      `<text class="small" x="230" y="34" text-anchor="middle">GET ${esc(qShort.length > 44 ? qShort.slice(0, 43) + "…" : qShort)}</text>` +
+      `<text class="small" x="230" y="82" text-anchor="middle">200 OK · 回傳 ${out.length} 筆 JSON</text>` +
+      `<circle class="pulse" cx="404" cy="52" r="30" fill="none" stroke="var(--accent-secondary)" stroke-width="1.5"/>`;
+  }
+  render();
+
+  const ADMIN = {
+    py: `admin = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SECRET_KEY"])
+
+<span class="c"># 新增（Create）</span>
+res = admin.table("students").insert(
+    {"student_no": "S003", "name": "陳小美", "department": "資管系"}
+).execute()
+new_id = res.data[0]["id"]
+
+<span class="c"># 修改（Update）</span>
+admin.table("students").update({"department": "資工系"}).eq("id", new_id).execute()
+
+<span class="c"># 利用外鍵，一次取得學生與他修的課</span>
+res = admin.table("students").select("name, enrollments(score, courses(title))").execute()
+print(res.data)
+
+<span class="c"># 刪除（Delete）</span>
+admin.table("students").delete().eq("id", new_id).execute()`,
+    js: `const admin = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY)
+
+<span class="c">// 新增，用 .select() 取回新增的資料（不加的話 data 是 null）</span>
+const { data: inserted, error } = await admin
+  .from('students')
+  .insert({ student_no: 'S003', name: '陳小美', department: '資管系' })
+  .select()
+if (error) throw error
+
+<span class="c">// 修改</span>
+await admin.from('students').update({ department: '資工系' }).eq('id', inserted[0].id)
+
+<span class="c">// 關聯查詢</span>
+const { data: report } = await admin
+  .from('students')
+  .select('name, enrollments(score, courses(title))')
+console.log(JSON.stringify(report, null, 2))
+
+<span class="c">// 刪除</span>
+await admin.from('students').delete().eq('id', inserted[0].id)`
+  };
+  const setAdmin = v => {
+    $("#s7-admin").innerHTML = ADMIN[v];
+    $("#s7-admin-label").textContent = v === "py" ? "Python · 後端 CRUD" : "JavaScript · 後端 CRUD";
+  };
+  seg($("#s7-admin-lang"), setAdmin);
+  setAdmin("py");
+})();
+
+/* ---------- 第 8 章 練習 ---------- */
+(() => {
+  const Q = [
+    ["下列哪個欄位最適合當「學生」資料表的主鍵？", ["姓名", "手機號碼", "學號", "生日"], 2, "學號唯一、必定存在、不會改變；姓名和生日會重複，手機會換號。"],
+    ["社團要記錄「社員」和「活動」，一位社員參加多場活動，一場活動有多位社員。最少需要幾張表？", ["1 張", "2 張", "3 張", "4 張"], 2, "多對多需要中介表：members、events，加上記錄出席的 attendances。"],
+    ["要讓一筆選課紀錄不能指向不存在的學生，該用什麼？", ["主鍵", "外鍵", "check 約束", "交易"], 1, "外鍵提供參照完整性，指向不存在的資料會得到錯誤 23503。"],
+    ["前端查詢新建的 clubs 表，出現 permission denied for table clubs，最可能的原因是？", ["RLS 沒有 policy", "沒有 GRANT 權限", "金鑰過期", "資料表是空的"], 1, "新表預設不開放給 API，要先 grant select on public.clubs to anon, authenticated;"],
+    ["查詢沒有錯誤，但回傳 []，表裡明明有資料。最可能的原因是？", ["沒有 GRANT", "RLS 已啟用但沒有允許的 policy", "網址打錯", "secret key 被停用"], 1, "GRANT 錯誤會直接報錯；空陣列代表通過了 GRANT，但 RLS 擋住了每一列。"],
+    ["哪一把金鑰可以放在網頁的 JavaScript 裡？", ["Secret key", "Publishable key", "資料庫密碼", "都不行"], 1, "Publishable key 可以公開，資料保護交給 RLS；secret key 會略過 RLS，只能在後端使用。"]
+  ];
+  const box = $("#quiz");
+  let answered = {};
+  function build() {
+    answered = {};
+    box.innerHTML = Q.map(([q, opts], i) => `<div class="q"><p>${i + 1}. ${q}</p><div class="opts">${opts.map((o, k) => `<button class="opt" data-q="${i}" data-k="${k}">${String.fromCharCode(65 + k)}. ${o}</button>`).join("")}</div><p class="explain" id="ex${i}" hidden></p></div>`).join("");
+    score();
+  }
+  function score() {
+    const n = Object.values(answered).filter(Boolean).length;
+    $("#score").textContent = `${n} / ${Q.length}`;
+  }
+  box.addEventListener("click", e => {
+    const b = e.target.closest(".opt");
+    if (!b) return;
+    const i = +b.dataset.q, k = +b.dataset.k;
+    if (i in answered) return;
+    const right = Q[i][2];
+    answered[i] = k === right;
+    $$(`.opt[data-q="${i}"]`, box).forEach(x => {
+      if (+x.dataset.k === right) x.classList.add("right");
+      else if (x === b) x.classList.add("wrong");
+    });
+    const ex = $("#ex" + i);
+    ex.hidden = false;
+    ex.className = "explain fade";
+    ex.innerHTML = `<b style="color:var(${k === right ? "--ok" : "--err"})">${k === right ? "答對了！" : "再想想。"}</b> ${Q[i][3]}`;
+    score();
+  });
+  $("#quiz-reset").addEventListener("click", build);
+  build();
+})();
+
+fromHash();
+})();
+</script>
+</body>
+</html>
